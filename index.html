@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sommerhusets lyde</title>
+<meta name="description" content="Fugle og flagermus hørt af lyttestationen ved sommerhuset, live.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: en lys skovbund-side. Collage af dagens arter øverst, så døgnet som varmekort,
+   seneste fund, mønstre over tid og flagermusenes nat. Falu-rød er eneste accent. */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f0;
+  --surface: #fbfcfa;
+  --ink: #142019;
+  --ink-2: #47554d;
+  --muted: #75837b;
+  --line: #dde4de;
+  --accent: #a3271c;          /* falu rødfärg */
+  --heat-hi: #104281;         /* sekventiel blå, høj ende */
+  --series: #2a78d6;
+  --series-2: #eb6834;
+  --night: #1b2a48;
+  --good: #0ca30c; --warn: #fab219; --crit: #d03b3b;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1411; --surface: #151d19; --ink: #e8eee9; --ink-2: #b3c0b8; --muted: #84938a;
+    --line: #25302a; --accent: #e0574a; --heat-hi: #86b6ef; --series: #3987e5; --series-2: #d95926; --night: #8fb0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1411; --surface: #151d19; --ink: #e8eee9; --ink-2: #b3c0b8; --muted: #84938a;
+  --line: #25302a; --accent: #e0574a; --heat-hi: #86b6ef; --series: #3987e5; --series-2: #d95926; --night: #8fb0ff;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; padding-block: 20px 56px; }
+.wrap > * { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.05; }
+h2 { font-size: 24px; line-height: 1.15; }
+h3 { font-size: 17px; }
+.eyebrow { font: 500 12px/1.2 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.sub { color: var(--ink-2); max-width: 65ch; margin: 4px 0 0; }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- top */
+header.top { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+@media (max-width: 720px) { header.top { grid-template-columns: minmax(0, 1fr); } }
+.place { color: var(--ink-2); margin-top: 6px; }
+.now { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+@media (max-width: 720px) { .now { justify-content: flex-start; } }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.good { background: var(--good); box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 25%, transparent); }
+.dot.warn { background: var(--warn); }
+.dot.crit { background: var(--crit); }
+@media (prefers-reduced-motion: no-preference) { .dot.good { animation: pulse 2.4s ease-in-out infinite; } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--good) 0%, transparent); } }
+
+.section-head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; justify-content: space-between; margin-bottom: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* ---------- collage */
+.collage { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 150px; grid-auto-flow: dense; }
+@media (max-width: 480px) { .collage { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 140px; } }
+.tile { position: relative; overflow: hidden; border-radius: var(--r); background: color-mix(in oklab, var(--ink) 8%, var(--surface)); cursor: pointer; border: 0; padding: 0; text-align: left; isolation: isolate; min-width: 0; }
+.tile.big { grid-column: span 2; grid-row: span 2; }
+.tile.wide { grid-column: span 2; }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; transition: transform .6s ease; }
+@media (prefers-reduced-motion: no-preference) { .tile:hover img { transform: scale(1.04); } }
+.tile .cap { position: absolute; inset: auto 0 0 0; padding: 26px 12px 10px; color: #fff; background: linear-gradient(to top, rgba(8,12,10,.78), rgba(8,12,10,0)); display: grid; gap: 1px; }
+.tile .nm { font: 700 16px/1.15 var(--font-display); }
+.tile.big .nm { font-size: 24px; }
+.tile .mt { font: 400 12px/1.3 var(--font-data); opacity: .88; }
+.tile .tag { position: absolute; top: 8px; left: 8px; font: 500 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: .06em; background: rgba(8,12,10,.6); color: #fff; padding: 5px 7px; border-radius: 6px; }
+.tile .noimg { position: absolute; inset: 0; display: grid; place-items: center; font: 700 40px var(--font-display); color: var(--muted); z-index: -1; }
+.play { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(8,12,10,.62); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.play svg { width: 14px; height: 14px; }
+.play.on { background: var(--accent); }
+.empty { padding: 28px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--ink-2); background: var(--surface); }
+
+/* ---------- heatmap */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+.heat-scroll { overflow-x: auto; padding-top: 20px; }
+.heat { display: grid; grid-template-columns: minmax(110px, 160px) repeat(24, minmax(14px, 1fr)); gap: 2px; min-width: 560px; position: relative; }
+.heat .lab { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; align-self: center; cursor: pointer; }
+.heat .lab:hover { text-decoration: underline; }
+.heat .cell { height: 22px; border-radius: 3px; }
+.heat .hr { font: 400 11px var(--font-data); color: var(--muted); text-align: center; }
+.heat-legend { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+.heat-legend .ramp { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in oklab, var(--heat-hi) 8%, var(--surface)), var(--heat-hi)); }
+.sunline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--series-2); pointer-events: none; }
+.sunlab { position: absolute; top: -18px; transform: translateX(-50%); font: 500 11px var(--font-data); color: var(--ink-2); white-space: nowrap; }
+
+/* ---------- list */
+.grid2 { display: grid; gap: 20px; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.feed { display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px; border-radius: 8px; }
+.row:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+.row img, .row .ph { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: color-mix(in oklab, var(--ink) 8%, var(--surface)); }
+.row .who { min-width: 0; cursor: pointer; }
+.row .who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .who span { font-size: 12px; color: var(--muted); }
+.conf { font: 500 12px var(--font-data); padding: 3px 7px; border-radius: 6px; background: color-mix(in oklab, var(--series) 14%, transparent); white-space: nowrap; }
+.conf.low { background: color-mix(in oklab, var(--warn) 22%, transparent); }
+.row .play { position: static; background: color-mix(in oklab, var(--ink) 10%, transparent); color: var(--ink); }
+.row .play.on { background: var(--accent); color: #fff; }
+
+/* ---------- charts */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--ink-2); font: 400 11px var(--font-data); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .ln { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ln2 { fill: none; stroke: var(--series-2); stroke-width: 2; stroke-linejoin: round; }
+.chart .area { fill: color-mix(in oklab, var(--series) 14%, transparent); stroke: none; }
+.chart .bar { fill: var(--series); }
+.chart .nightband { fill: color-mix(in oklab, var(--night) 10%, transparent); }
+.chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .pt { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.chart-title { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 8px; }
+.chart-title .k { font: 500 13px var(--font-data); color: var(--ink-2); }
+select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); max-width: 100%; }
+details.tbl { margin-top: 10px; font-size: 13px; }
+details.tbl summary { cursor: pointer; color: var(--ink-2); }
+.tblwrap { overflow-x: auto; max-height: 280px; margin-top: 8px; }
+table { border-collapse: collapse; font-size: 12px; }
+th, td { padding: 4px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.n { font-family: var(--font-data); text-align: right; }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: var(--bg); font: 500 12px/1.4 var(--font-body); padding: 7px 9px; border-radius: 7px; max-width: 240px; transform: translate(-50%, calc(-100% - 10px)); }
+
+/* ---------- bats */
+.bats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.bat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: grid; }
+.bat img { width: 100%; aspect-ratio: 800/300; object-fit: cover; display: block; background: #000; max-width: 100%; }
+.bat .in { padding: 10px 12px; display: grid; gap: 2px; }
+.flag { font: 500 11px var(--font-data); color: var(--ink-2); }
+
+/* ---------- dialog */
+dialog { border: 0; padding: 0; border-radius: 14px; width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgba(6,10,8,.55); }
+.dlg-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: color-mix(in oklab, var(--ink) 8%, var(--surface)); max-width: 100%; }
+.dlg-body { padding: 18px 20px 22px; display: grid; gap: 14px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.facts div { display: grid; gap: 2px; }
+.facts b { font: 500 16px var(--font-data); }
+.close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(8,12,10,.6); color: #fff; cursor: pointer; font-size: 18px; }
+.credit { font-size: 12px; color: var(--muted); }
+.spec { width: 100%; border-radius: 8px; display: block; max-width: 100%; }
+footer { color: var(--muted); font-size: 12px; display: grid; gap: 8px; }
+footer details summary { cursor: pointer; }
+.credits { columns: 2 260px; margin-top: 8px; }
+.credits div { break-inside: avoid; margin-bottom: 4px; }
+.err { color: var(--crit); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">Lyttestation · AudioMoth + Raspberry Pi</div>
+      <h1>Sommerhusets lyde</h1>
+      <div class="place" id="place">Fugle om dagen, flagermus om natten. Siden opdaterer sig selv hvert minut.</div>
+    </div>
+    <div class="now" aria-live="polite">
+      <span class="chip" id="st-chip"><span class="dot" id="st-dot"></span><span id="st-txt">Henter status…</span></span>
+      <span class="chip" id="wx-chip" hidden></span>
+      <span class="chip" id="sun-chip" hidden></span>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-collage">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow" id="collage-eyebrow">I dag</div>
+        <h2 id="h-collage">Hvem har vi hørt</h2>
+      </div>
+      <div class="seg" role="group" aria-label="Periode for collagen">
+        <button type="button" data-period="1" aria-pressed="true">I dag</button>
+        <button type="button" data-period="7" aria-pressed="false">7 dage</button>
+        <button type="button" data-period="30" aria-pressed="false">30 dage</button>
+      </div>
+    </div>
+    <div class="collage" id="collage"><div class="empty">Henter dagens arter…</div></div>
+  </section>
+
+  <section aria-labelledby="h-heat">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Døgnet i dag</div>
+        <h2 id="h-heat">Hvornår synger hvem</h2>
+        <p class="sub">Arterne står i den rækkefølge, de blev hørt første gang i dag. Morgenkoret starter øverst.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="heat-scroll"><div class="heat" id="heat" role="img" aria-label="Fund pr. art pr. time i dag"></div></div>
+      <div class="heat-legend"><span>Få fund</span><span class="ramp"></span><span>Mange fund</span><span>·</span><span style="color:var(--series-2)">┆ solopgang og solnedgang</span></div>
+      <details class="tbl"><summary>Vis som tabel</summary><div class="tblwrap" id="heat-tbl"></div></details>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div aria-labelledby="h-feed">
+      <div class="section-head"><div><div class="eyebrow">Live</div><h2 id="h-feed">Seneste fund</h2></div></div>
+      <div class="panel"><div class="feed" id="feed"><div class="empty">Henter…</div></div></div>
+    </div>
+    <div aria-labelledby="h-rhythm">
+      <div class="section-head">
+        <div><div class="eyebrow">Mønster · 30 dage</div><h2 id="h-rhythm">Døgnrytme</h2></div>
+        <label><span class="eyebrow" style="display:block;margin-bottom:4px">Art</span><select id="rhythm-sel" aria-label="Vælg art"></select></label>
+      </div>
+      <div class="panel">
+        <div class="chart-title"><span class="k" id="rhythm-k">Fund pr. time på døgnet</span></div>
+        <svg class="chart" id="rhythm" viewBox="0 0 520 220" role="img" aria-label="Døgnrytme"></svg>
+        <p class="sub" style="font-size:13px">Det skraverede felt er natten, ud fra gennemsnittet af solop- og solnedgang i perioden.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-trends">
+    <div class="section-head">
+      <div><div class="eyebrow">Mønstre over tid</div><h2 id="h-trends">Sæsonen</h2>
+      <p class="sub">Antal arter og fund pr. dag, med vejret nedenunder på samme tidsakse.</p></div>
+      <div class="seg" role="group" aria-label="Periode for graferne">
+        <button type="button" data-range="30" aria-pressed="false">30 dage</button>
+        <button type="button" data-range="90" aria-pressed="true">90 dage</button>
+        <button type="button" data-range="365" aria-pressed="false">1 år</button>
+      </div>
+    </div>
+    <div class="panel" style="display:grid;gap:22px">
+      <div><div class="chart-title"><h3>Arter pr. dag</h3><span class="k" id="rich-k"></span></div><svg class="chart" id="rich" viewBox="0 0 1000 200" role="img" aria-label="Antal arter pr. dag"></svg></div>
+      <div><div class="chart-title"><h3>Fund pr. dag</h3><span class="k" id="det-k"></span></div><svg class="chart" id="dets" viewBox="0 0 1000 160" role="img" aria-label="Antal fund pr. dag"></svg></div>
+      <div><div class="chart-title"><h3>Temperatur, døgnmiddel</h3><span class="k" id="tmp-k"></span></div><svg class="chart" id="tmp" viewBox="0 0 1000 160" role="img" aria-label="Døgnmiddeltemperatur"></svg></div>
+      <details class="tbl"><summary>Vis som tabel</summary><div class="tblwrap" id="trend-tbl"></div></details>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-bats">
+    <div class="section-head"><div><div class="eyebrow">Natten · ultralyd</div><h2 id="h-bats">Flagermus</h2>
+      <p class="sub">Kaldene er optaget i ultralyd og afspilles ti gange langsommere, så de kan høres. Modellen er trænet på britiske arter, så artsnavnet er usikkert for nogle svenske arter.</p></div></div>
+    <div class="bats" id="bats"><div class="empty">Henter…</div></div>
+  </section>
+
+  <footer>
+    <div id="updated">Opdateres automatisk.</div>
+    <details><summary>Billedkreditering</summary><div class="credits" id="credits"></div></details>
+    <div>Fugle genkendt med BirdNET (Cornell Lab of Ornithology), flagermus med BatDetect2. Vejr fra yr.no.</div>
+  </footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-name">
+  <div style="position:relative">
+    <img class="dlg-img" id="dlg-img" alt="">
+    <button class="close" type="button" id="dlg-close" aria-label="Luk">✕</button>
+  </div>
+  <div class="dlg-body">
+    <div><div class="eyebrow" id="dlg-group"></div><h2 id="dlg-name"></h2><div class="credit" id="dlg-sci"></div></div>
+    <div class="facts" id="dlg-facts"></div>
+    <div id="dlg-clip"></div>
+    <div><div class="chart-title"><h3>Døgnrytme, 30 dage</h3></div><svg class="chart" id="dlg-rhythm" viewBox="0 0 520 200" role="img" aria-label="Døgnrytme for arten"></svg></div>
+    <div class="credit" id="dlg-credit"></div>
+  </div>
+</dialog>
+<div id="tip" hidden></div>
+<audio id="player" preload="none"></audio>
+
+<script>
+"use strict";
+// ======================================================================== opsætning
+// Offentlige værdier: publishable key må være offentlig; databasen tillader kun læsning for besøgende.
+const CFG = {
+  url: "https://drxicmfltncidylkatso.supabase.co",
+  key: "sb_publishable_rRMEW6AgsKTliX3g8j4uug_W5WIFk0h",
+  tz: "Europe/Stockholm",
+};
+const HDR = { apikey: CFG.key };
+const S = { species: new Map(), today: [], clipsToday: new Map(), daily: [], hourly: [], weather: [], sun: [], bats: [],
+            period: 1, range: 90, lastId: 0, playing: null };
+
+// ======================================================================== data
+async function q(path) {
+  const r = await fetch(`${CFG.url}/rest/v1/${path}`, { headers: HDR });
+  if (!r.ok) throw new Error(`${r.status} ${path}`);
+  return r.json();
+}
+async function qAll(path, page = 1000, cap = 100000) {
+  let out = [], from = 0;
+  for (;;) {
+    const r = await fetch(`${CFG.url}/rest/v1/${path}`, { headers: { ...HDR, Range: `${from}-${from + page - 1}`, "Range-Unit": "items" } });
+    if (!r.ok) throw new Error(`${r.status} ${path}`);
+    const d = await r.json();
+    out = out.concat(d);
+    if (d.length < page || out.length >= cap) return out;
+    from += page;
+  }
+}
+const media = p => p ? `${CFG.url}/storage/v1/object/public/media/${p.split("/").map(encodeURIComponent).join("/")}` : null;
+
+// ======================================================================== tid (Europe/Stockholm)
+const partsFmt = new Intl.DateTimeFormat("en-CA", { timeZone: CFG.tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+function zp(d) { const o = {}; for (const p of partsFmt.formatToParts(d)) o[p.type] = p.value; return o; }
+const localDay = d => { const p = zp(d); return `${p.year}-${p.month}-${p.day}`; };
+const localHour = d => +zp(d).hour;
+const localMin = d => { const p = zp(d); return +p.hour * 60 + +p.minute; };
+function zonedMidnight(day) {
+  const [y, m, dd] = day.split("-").map(Number);
+  const base = Date.UTC(y, m - 1, dd);
+  let t = base;
+  for (let i = 0; i < 3; i++) {
+    const p = zp(new Date(t));
+    const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+    t = base - (asUTC - t);
+  }
+  return new Date(t);
+}
+const addDays = (day, n) => { const [y, m, d] = day.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const tFmt = new Intl.DateTimeFormat("da-DK", { timeZone: CFG.tz, hour: "2-digit", minute: "2-digit" });
+const dFmt = new Intl.DateTimeFormat("da-DK", { timeZone: "UTC", day: "numeric", month: "short" });
+const dtFmt = new Intl.DateTimeFormat("da-DK", { timeZone: CFG.tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmtDay = day => dFmt.format(new Date(day + "T12:00:00Z"));
+function ago(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return "lige nu";
+  if (m < 60) return `${m} min siden`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `${h} t siden`;
+  return `${Math.round(h / 24)} dage siden`;
+}
+
+// ======================================================================== små hjælpere
+const $ = id => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs = {}, text) { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; }
+const nameOf = sci => (S.species.get(sci) || {}).common_name_da || sci;
+const pct = c => `${Math.round(c * 100)} %`;
+const playIcon = () => { const s = sv("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }); s.append(sv("path", { d: "M4 2.5v11l9-5.5z", fill: "currentColor" })); return s; };
+const pauseIcon = () => { const s = sv("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }); s.append(sv("path", { d: "M4 2.5h3v11H4zM9 2.5h3v11H9z", fill: "currentColor" })); return s; };
+
+// tooltip
+const tip = $("tip");
+function showTip(x, y, lines) { tip.replaceChildren(...lines.map((l, i) => i === 0 ? el("b", { text: l }) : el("div", { text: l }))); tip.style.left = x + "px"; tip.style.top = y + "px"; tip.hidden = false; }
+function hideTip() { tip.hidden = true; }
+
+// lyd
+const player = $("player");
+function playBtn(path, label) {
+  const b = el("button", { class: "play", type: "button", "aria-label": `Afspil ${label}` }, playIcon());
+  b.addEventListener("click", ev => {
+    ev.stopPropagation();
+    const src = media(path);
+    if (S.playing === b) { player.pause(); return; }
+    player.src = src; player.play().catch(() => {});
+    if (S.playing) { S.playing.classList.remove("on"); S.playing.replaceChildren(playIcon()); }
+    S.playing = b; b.classList.add("on"); b.replaceChildren(pauseIcon());
+  });
+  return b;
+}
+player.addEventListener("pause", () => { if (S.playing) { S.playing.classList.remove("on"); S.playing.replaceChildren(playIcon()); S.playing = null; } });
+player.addEventListener("ended", () => player.dispatchEvent(new Event("pause")));
+
+// ======================================================================== indlæsning
+async function loadSpecies() {
+  const rows = await q("species?select=*");
+  S.species = new Map(rows.map(r => [r.scientific_name, r]));
+}
+async function loadToday() {
+  const day = localDay(new Date());
+  const since = zonedMidnight(day).toISOString();
+  const [dets, clips] = await Promise.all([
+    qAll(`detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&detected_at=gte.${encodeURIComponent(since)}&order=detected_at.desc`),
+    q(`daily_clips?select=*&day=eq.${day}`),
+  ]);
+  S.today = dets;
+  S.clipsToday = new Map(clips.map(c => [c.scientific_name, c]));
+  if (dets.length) S.lastId = Math.max(S.lastId, ...dets.map(d => d.id));
+}
+async function loadLatestAny() {
+  if (S.today.length) return [];
+  return q("detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&order=detected_at.desc&limit=25");
+}
+async function loadPatterns() {
+  const today = localDay(new Date());
+  const d365 = addDays(today, -365), d30 = addDays(today, -30);
+  const since30 = zonedMidnight(d30).toISOString();
+  const [daily, hourly, weather, sun, bats] = await Promise.all([
+    qAll(`daily_species_counts?select=day,scientific_name,n_detections&day=gte.${d365}`),
+    qAll(`hourly_species_counts?select=hour,scientific_name,n_detections&hour=gte.${encodeURIComponent(since30)}`),
+    qAll(`weather_hourly?select=hour,temperature_c,wind_ms,weather_desc,precipitation_mm&hour=gte.${encodeURIComponent(zonedMidnight(d365).toISOString())}&order=hour`),
+    q(`daily_sun?select=day,sunrise,sunset&day=gte.${d365}&order=day`),
+    q(`detections?select=id,detected_at,scientific_name,common_name_da,confidence,details&source=eq.batdetect2&order=detected_at.desc&limit=24`),
+  ]);
+  Object.assign(S, { daily, hourly, weather, sun, bats });
+}
+async function loadStatus() {
+  const [st] = await q("station_status?select=*&limit=1");
+  return st || null;
+}
+
+// ======================================================================== top: status, vejr, sol
+const WX_DA = { clearsky: "Klart", clear: "Klart", fair: "Let skyet", partlycloudy: "Delvis skyet", cloudy: "Overskyet", fog: "Tåge",
+  lightrain: "Let regn", rain: "Regn", heavyrain: "Kraftig regn", lightrainshowers: "Lette byger", rainshowers: "Regnbyger",
+  heavyrainshowers: "Kraftige byger", lightsnow: "Let sne", snow: "Sne", heavysnow: "Kraftig sne", sleet: "Slud", lightsleet: "Let slud",
+  snowshowers: "Snebyger", sleetshowers: "Sludbyger", thunder: "Torden", rainandthunder: "Regn og torden" };
+function wxText(desc) { if (!desc) return ""; const k = String(desc).toLowerCase().replace(/_(day|night|polartwilight)$/, "").replace(/[\s_-]/g, ""); return WX_DA[k] || desc; }
+function renderStatus(st) {
+  const dot = $("st-dot"), txt = $("st-txt");
+  dot.className = "dot";
+  if (!st) { txt.textContent = "Ingen status endnu"; return; }
+  const age = Date.now() - Date.parse(st.reported_at);
+  const allOk = st.capture_ok && st.birdnet_ok && st.bat_ok;
+  if (age > 15 * 60000) { dot.classList.add("crit"); txt.textContent = `Offline · sidst hørt ${ago(age)}`; }
+  else if (!allOk) {
+    dot.classList.add("warn");
+    const off = [!st.capture_ok && "optagelse", !st.birdnet_ok && "fugle", !st.bat_ok && "flagermus"].filter(Boolean).join(", ");
+    txt.textContent = `Lytter delvist · ${off} kører ikke`;
+  } else { dot.classList.add("good"); txt.textContent = `Lytter nu · ${ago(age)}`; }
+  $("st-chip").title = `Pi ${st.cpu_temp_c != null ? st.cpu_temp_c.toFixed(0) + " °C" : ""} · ${st.disk_free_gb ?? "?"} GB fri`;
+}
+function renderNow() {
+  const w = S.weather[S.weather.length - 1];
+  const wx = $("wx-chip");
+  if (w) {
+    wx.hidden = false;
+    wx.textContent = `${w.temperature_c != null ? w.temperature_c.toFixed(1).replace(".", ",") + " °C" : ""} · ${wxText(w.weather_desc)} · vind ${w.wind_ms != null ? w.wind_ms.toFixed(1).replace(".", ",") : "?"} m/s`;
+  }
+  const today = localDay(new Date());
+  const s = S.sun.find(x => x.day === today) || S.sun[S.sun.length - 1];
+  if (s && s.sunrise && s.sunset) { const c = $("sun-chip"); c.hidden = false; c.textContent = `Sol op ${tFmt.format(new Date(s.sunrise))} · ned ${tFmt.format(new Date(s.sunset))}`; }
+}
+
+// ======================================================================== collage
+function speciesCounts(period) {
+  const m = new Map();
+  if (period === 1) {
+    for (const d of S.today) { const o = m.get(d.scientific_name) || { n: 0, last: 0, best: 0 }; o.n++; o.last = Math.max(o.last, Date.parse(d.detected_at)); o.best = Math.max(o.best, d.confidence); m.set(d.scientific_name, o); }
+  } else {
+    const from = addDays(localDay(new Date()), -(period - 1));
+    for (const r of S.daily) if (r.day >= from) { const o = m.get(r.scientific_name) || { n: 0, days: 0 }; o.n += r.n_detections; o.days++; m.set(r.scientific_name, o); }
+  }
+  return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
+}
+function renderCollage() {
+  const box = $("collage");
+  const period = S.period;
+  $("collage-eyebrow").textContent = period === 1 ? "I dag" : `Seneste ${period} dage`;
+  const list = speciesCounts(period);
+  if (!list.length) {
+    box.replaceChildren(el("div", { class: "empty", style: "grid-column:1/-1", text: period === 1 ? "Ingen fund endnu i dag. Fuglene vågner typisk omkring solopgang." : "Ingen fund i perioden endnu." }));
+    return;
+  }
+  const tiles = list.map(([sci, o], i) => {
+    const sp = S.species.get(sci) || {};
+    const cls = "tile" + (i === 0 ? " big" : (i < 3 && list.length > 4) ? " wide" : "");
+    const img = sp.image_path ? el("img", { src: media(sp.image_path), alt: "", loading: i < 6 ? "eager" : "lazy", decoding: "async" })
+                              : (sp.latest_spectrogram_path ? el("img", { src: media(sp.latest_spectrogram_path), alt: "" }) : el("div", { class: "noimg", text: (nameOf(sci)[0] || "?") }));
+    const meta = period === 1 ? `${o.n} fund · ${i === 0 ? "senest " : ""}${tFmt.format(new Date(o.last))}` : `${o.n} fund · ${o.days} dag${o.days === 1 ? "" : "e"}`;
+    const t = el("button", { class: cls, type: "button", "aria-label": `${nameOf(sci)}, ${meta}` }, img,
+      sp.group_name === "flagermus" ? el("span", { class: "tag", text: "Flagermus" }) : null,
+      el("span", { class: "cap" }, el("span", { class: "nm", text: nameOf(sci) }), el("span", { class: "mt", text: meta })));
+    const clip = (period === 1 && S.clipsToday.get(sci)?.clip_path) || sp.latest_clip_path;
+    if (clip) t.append(playBtn(clip, nameOf(sci)));
+    t.addEventListener("click", () => openSpecies(sci));
+    return t;
+  });
+  box.replaceChildren(...tiles);
+}
+
+// ======================================================================== varmekort
+function renderHeat() {
+  const box = $("heat");
+  const rows = new Map();
+  for (const d of S.today) {
+    const t = new Date(d.detected_at);
+    const r = rows.get(d.scientific_name) || { first: Infinity, h: new Array(24).fill(0) };
+    r.h[localHour(t)]++; r.first = Math.min(r.first, t.getTime());
+    rows.set(d.scientific_name, r);
+  }
+  const ordered = [...rows.entries()].sort((a, b) => a[1].first - b[1].first);
+  const max = Math.max(1, ...ordered.flatMap(([, r]) => r.h));
+  const kids = [el("div")];
+  for (let h = 0; h < 24; h++) kids.push(el("div", { class: "hr", text: h % 3 === 0 ? String(h).padStart(2, "0") : "" }));
+  if (!ordered.length) {
+    box.replaceChildren(...kids, el("div", { class: "empty", style: "grid-column:1/-1;margin-top:6px", text: "Kortet fyldes ud, efterhånden som dagens fund kommer ind." }));
+    $("heat-tbl").replaceChildren();
+    return;
+  }
+  for (const [sci, r] of ordered) {
+    kids.push(el("div", { class: "lab", text: nameOf(sci), title: nameOf(sci), onclick: () => openSpecies(sci) }));
+    r.h.forEach((n, h) => {
+      const c = el("div", { class: "cell" });
+      c.style.background = n ? `color-mix(in oklab, var(--heat-hi) ${Math.round(18 + 82 * Math.sqrt(n / max))}%, var(--surface))` : "color-mix(in oklab, var(--ink) 5%, var(--surface))";
+      c.addEventListener("pointerenter", e => { const b = c.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top, [nameOf(sci), `kl. ${String(h).padStart(2, "0")}–${String(h + 1).padStart(2, "0")}`, `${n} fund`]); });
+      c.addEventListener("pointerleave", hideTip);
+      kids.push(c);
+    });
+  }
+  box.replaceChildren(...kids);
+  // sol-linjer
+  const today = localDay(new Date());
+  const s = S.sun.find(x => x.day === today);
+  if (s && s.sunrise && s.sunset) {
+    requestAnimationFrame(() => {
+      const lab = box.querySelector(".lab");
+      const first = box.querySelector(".cell");
+      if (!lab || !first) return;
+      const gx = first.offsetLeft, gw = box.scrollWidth - gx;
+      for (const [iso, txt] of [[s.sunrise, "sol op"], [s.sunset, "sol ned"]]) {
+        const m = localMin(new Date(iso));
+        const x = gx + gw * (m / 1440);
+        const line = el("div", { class: "sunline" }); line.style.left = x + "px";
+        line.append(el("span", { class: "sunlab", text: `${txt} ${tFmt.format(new Date(iso))}` }));
+        box.append(line);
+      }
+    });
+  }
+  // tabel
+  const tbl = el("table", {}, el("tr", {}, el("th", { text: "Art" }), ...Array.from({ length: 24 }, (_, h) => el("th", { text: String(h).padStart(2, "0") }))));
+  for (const [sci, r] of ordered) tbl.append(el("tr", {}, el("td", { text: nameOf(sci) }), ...r.h.map(n => el("td", { class: "n", text: n || "" }))));
+  $("heat-tbl").replaceChildren(tbl);
+}
+
+// ======================================================================== seneste fund
+function renderFeed(list) {
+  const box = $("feed");
+  if (!list.length) { box.replaceChildren(el("div", { class: "empty", text: "Ingen fund endnu." })); return; }
+  box.replaceChildren(...list.slice(0, 30).map(d => {
+    const sp = S.species.get(d.scientific_name) || {};
+    const t = new Date(d.detected_at);
+    const day = localDay(t);
+    const clip = (day === localDay(new Date()) && S.clipsToday.get(d.scientific_name)?.clip_path) || sp.latest_clip_path;
+    const uncertain = d.source === "batdetect2" && d.details && d.details.species_uncertain;
+    const img = sp.image_path ? el("img", { src: media(sp.image_path), alt: "", loading: "lazy" }) : el("div", { class: "ph" });
+    const who = el("div", { class: "who", onclick: () => openSpecies(d.scientific_name) },
+      el("b", { text: nameOf(d.scientific_name) }),
+      el("span", { text: `${day === localDay(new Date()) ? tFmt.format(t) : dtFmt.format(t)}${d.source === "batdetect2" ? " · flagermus" : ""}${uncertain ? " · art usikker" : ""}` }));
+    return el("div", { class: "row" }, img, who,
+      el("span", { class: "conf" + (d.confidence < 0.75 ? " low" : ""), title: "Sikkerhed", text: pct(d.confidence) }),
+      clip ? playBtn(clip, nameOf(d.scientific_name)) : el("span"));
+  }));
+}
+
+// ======================================================================== diagrammer
+function hourHist(sci) {
+  const h = new Array(24).fill(0);
+  for (const r of S.hourly) if (!sci || r.scientific_name === sci) h[localHour(new Date(r.hour))] += r.n_detections;
+  return h;
+}
+function avgSunMinutes(days = 30) {
+  const from = addDays(localDay(new Date()), -days);
+  const xs = S.sun.filter(s => s.day >= from && s.sunrise && s.sunset);
+  if (!xs.length) return null;
+  const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  return { rise: mean(xs.map(s => localMin(new Date(s.sunrise)))), set: mean(xs.map(s => localMin(new Date(s.sunset)))) };
+}
+function drawRhythm(svg, hist, W0 = 520, H = 220) {
+  svg.replaceChildren();
+  const W = Math.round(svg.clientWidth || svg.parentNode.clientWidth || W0);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const m = { l: 34, r: 8, t: 10, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = Math.max(4, ...hist);
+  const tstep = niceStep(max / 4), nice = tstep * Math.ceil(max / tstep);
+  const x = h => m.l + iw * h / 24, y = v => m.t + ih - ih * v / nice;
+  const sun = avgSunMinutes();
+  if (sun) {
+    svg.append(sv("rect", { class: "nightband", x: m.l, y: m.t, width: iw * sun.rise / 1440, height: ih }));
+    svg.append(sv("rect", { class: "nightband", x: m.l + iw * sun.set / 1440, y: m.t, width: iw * (1 - sun.set / 1440), height: ih }));
+  }
+  for (let v = 0; v <= nice + 1e-9; v += tstep) { svg.append(sv("line", { class: "grid", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) })); svg.append(sv("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, v)); }
+  for (let h = 0; h <= 24; h += (W < 420 ? 6 : 3)) svg.append(sv("text", { x: x(h), y: H - 6, "text-anchor": "middle" }, String(h).padStart(2, "0")));
+  const bw = iw / 24 - 2;
+  hist.forEach((v, h) => {
+    if (v > 0) {
+      const top = y(v), hh = m.t + ih - top, r = Math.min(4, bw / 2, hh);
+      svg.append(sv("path", { class: "bar", d: `M${x(h) + 1},${m.t + ih}V${top + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${m.t + ih}z` }));
+    }
+    const hit = sv("rect", { x: x(h), y: m.t, width: iw / 24, height: ih, fill: "transparent" });
+    hit.addEventListener("pointerenter", () => { const b = hit.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top + 8, [`kl. ${String(h).padStart(2, "0")}–${String(h + 1).padStart(2, "0")}`, `${v} fund`]); });
+    hit.addEventListener("pointerleave", hideTip);
+    svg.append(hit);
+  });
+  if (!hist.some(Boolean)) svg.append(sv("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, "Ingen fund de seneste 30 dage"));
+}
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= v) return k * p; return 10 * p; }
+function niceStep(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= v) return k * p; return 10 * p; }
+function ticks(nice) { const s = nice / 4; return [0, s, 2 * s, 3 * s, nice].map(v => +v.toFixed(2)); }
+
+function renderRhythmSelect() {
+  const sel = $("rhythm-sel"), keep = sel.value;
+  const tot = new Map();
+  for (const r of S.hourly) tot.set(r.scientific_name, (tot.get(r.scientific_name) || 0) + r.n_detections);
+  const opts = [el("option", { value: "", text: "Alle arter" }), ...[...tot.entries()].sort((a, b) => b[1] - a[1]).map(([sci, n]) => el("option", { value: sci, text: `${nameOf(sci)} (${n})` }))];
+  sel.replaceChildren(...opts);
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  drawRhythm($("rhythm"), hourHist(sel.value || null));
+  $("rhythm-k").textContent = `${sel.value ? nameOf(sel.value) : "Alle arter"} · fund pr. time på døgnet`;
+}
+
+function lineChart(svg, days, vals, { H = 200, area = true, unit = "", fmt = v => v, cls = "ln" } = {}) {
+  svg.replaceChildren();
+  const W = Math.round(svg.clientWidth || svg.parentNode.clientWidth || 1000);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const m = { l: 40, r: 12, t: 10, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const present = vals.filter(v => v != null);
+  if (!present.length) { svg.append(sv("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, "Ingen data i perioden endnu")); return; }
+  let lo, hi, step;
+  if (unit === "°C") {
+    const mn = Math.min(...present), mx = Math.max(...present);
+    step = niceStep(Math.max(1, (mx - mn) / 4));
+    lo = Math.floor(mn / step) * step; hi = Math.ceil(mx / step) * step;
+    if (hi - lo < 2 * step) { lo -= step; hi += step; }
+  } else { lo = 0; hi = niceMax(Math.max(4, Math.max(...present))); step = hi / 4; }
+  const n = days.length, x = i => m.l + (n === 1 ? iw / 2 : iw * i / (n - 1)), y = v => m.t + ih - ih * (v - lo) / (hi - lo);
+  for (let k = 0; lo + k * step <= hi + 1e-9; k++) { const v = lo + k * step; svg.append(sv("line", { class: "grid", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) })); svg.append(sv("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, fmt(+v.toFixed(1)))); }
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(W / 110))));
+  days.forEach((d, i) => { if (i % every === 0 || i === n - 1) svg.append(sv("text", { x: x(i), y: H - 6, "text-anchor": i === n - 1 ? "end" : "middle" }, fmtDay(d))); });
+  // linje med huller hvor der mangler data
+  let dPath = "", aPath = "", seg = [];
+  const flush = () => { if (!seg.length) return; dPath += "M" + seg.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("L");
+    if (area && seg.length > 1) aPath += `M${x(seg[0][0])},${y(lo)}L` + seg.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("L") + `L${x(seg[seg.length - 1][0])},${y(lo)}Z`; seg = []; };
+  vals.forEach((v, i) => { if (v == null) flush(); else seg.push([i, v]); }); flush();
+  if (aPath) svg.append(sv("path", { class: "area", d: aPath }));
+  svg.append(sv("path", { class: cls, d: dPath }));
+  const li = vals.length - 1 - [...vals].reverse().findIndex(v => v != null);
+  if (li >= 0 && li < n) svg.append(sv("circle", { class: "pt", cx: x(li), cy: y(vals[li]), r: 4.5 }));
+  // hover: lodret linje + tooltip
+  const cross = sv("line", { class: "cross", y1: m.t, y2: m.t + ih, x1: 0, x2: 0, visibility: "hidden" }), dot = sv("circle", { class: "pt", r: 4.5, cx: 0, cy: 0, visibility: "hidden" });
+  svg.append(cross, dot);
+  const ov = sv("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" });
+  ov.addEventListener("pointermove", e => {
+    const b = svg.getBoundingClientRect(), sx = (e.clientX - b.left) * W / b.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((sx - m.l) / iw * (n - 1))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    if (vals[i] != null) { dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(vals[i])); dot.setAttribute("visibility", "visible"); } else dot.setAttribute("visibility", "hidden");
+    showTip(b.left + x(i) * b.width / W, b.top + (vals[i] != null ? y(vals[i]) : m.t) * b.height / H, [fmtDay(days[i]), vals[i] != null ? `${fmt(vals[i])}${unit ? " " + unit : ""}` : "ingen data"]);
+  });
+  ov.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+  svg.append(ov);
+}
+function renderTrends() {
+  const today = localDay(new Date());
+  const firstData = S.daily.reduce((a, r) => r.day < a ? r.day : a, today);
+  const startWanted = addDays(today, -(S.range - 1));
+  const start = firstData > startWanted ? firstData : startWanted;
+  const days = []; for (let d = start; d <= today; d = addDays(d, 1)) days.push(d);
+  const rich = new Map(), cnt = new Map();
+  for (const r of S.daily) { rich.set(r.day, (rich.get(r.day) || 0) + 1); cnt.set(r.day, (cnt.get(r.day) || 0) + r.n_detections); }
+  const tsum = new Map();
+  for (const w of S.weather) { if (w.temperature_c == null) continue; const d = localDay(new Date(w.hour)); const o = tsum.get(d) || [0, 0]; o[0] += w.temperature_c; o[1]++; tsum.set(d, o); }
+  const richV = days.map(d => rich.get(d) ?? (d <= today ? 0 : null));
+  const cntV = days.map(d => cnt.get(d) ?? 0);
+  const tmpV = days.map(d => tsum.has(d) ? tsum.get(d)[0] / tsum.get(d)[1] : null);
+  lineChart($("rich"), days, richV, { H: 200 });
+  lineChart($("dets"), days, cntV, { H: 160 });
+  lineChart($("tmp"), days, tmpV, { H: 160, area: false, unit: "°C", fmt: v => String(Math.round(v * 10) / 10).replace(".", ","), cls: "ln2" });
+  const total = new Set(S.daily.filter(r => r.day >= start).map(r => r.scientific_name)).size;
+  $("rich-k").textContent = `${total} arter i alt i perioden`;
+  $("det-k").textContent = `${cntV.reduce((a, b) => a + b, 0)} fund i alt`;
+  const tv = tmpV.filter(v => v != null);
+  $("tmp-k").textContent = tv.length ? `${Math.min(...tv).toFixed(1).replace(".", ",")} til ${Math.max(...tv).toFixed(1).replace(".", ",")} °C` : "";
+  const tbl = el("table", {}, el("tr", {}, ...["Dag", "Arter", "Fund", "Temp. °C"].map(t => el("th", { text: t }))));
+  days.slice().reverse().forEach((d, k) => { const i = days.length - 1 - k; tbl.append(el("tr", {}, el("td", { text: fmtDay(d) }), el("td", { class: "n", text: richV[i] ?? "" }), el("td", { class: "n", text: cntV[i] }), el("td", { class: "n", text: tmpV[i] != null ? tmpV[i].toFixed(1).replace(".", ",") : "" }))); });
+  $("trend-tbl").replaceChildren(tbl);
+}
+
+// ======================================================================== flagermus
+function renderBats() {
+  const box = $("bats");
+  if (!S.bats.length) {
+    box.replaceChildren(el("div", { class: "empty", style: "grid-column:1/-1", text: "Ingen flagermus endnu. De går i dvale fra omkring november til marts, så de første kald kommer typisk i april." }));
+    return;
+  }
+  box.replaceChildren(...S.bats.slice(0, 12).map(d => {
+    const sp = S.species.get(d.scientific_name) || {};
+    const det = d.details || {};
+    const card = el("article", { class: "bat" });
+    if (sp.latest_spectrogram_path) card.append(el("img", { src: media(sp.latest_spectrogram_path), alt: `Spektrogram af ${nameOf(d.scientific_name)}`, loading: "lazy" }));
+    const head = el("div", { style: "display:flex;justify-content:space-between;gap:8px;align-items:center" },
+      el("h3", { text: nameOf(d.scientific_name) }), sp.latest_clip_path ? (() => { const b = playBtn(sp.latest_clip_path, nameOf(d.scientific_name)); b.style.position = "static"; return b; })() : null);
+    card.append(el("div", { class: "in" }, head,
+      el("div", { class: "credit", text: `${dtFmt.format(new Date(d.detected_at))} · ${det.n_calls ?? "?"} kald · ${det.low_freq_hz ? Math.round(det.low_freq_hz / 1000) : "?"}–${det.high_freq_hz ? Math.round(det.high_freq_hz / 1000) : "?"} kHz` }),
+      el("div", { class: "flag", text: `Kald-sikkerhed ${pct(d.confidence)} · art-sikkerhed ${det.class_prob != null ? pct(det.class_prob) : "?"}${det.species_uncertain ? " · art usikker" : ""}` })));
+    return card;
+  }));
+}
+
+// ======================================================================== art-dialog
+function openSpecies(sci) {
+  const sp = S.species.get(sci) || { scientific_name: sci };
+  const dlg = $("dlg");
+  const img = $("dlg-img");
+  if (sp.image_path) { img.src = media(sp.image_path); img.alt = nameOf(sci); img.hidden = false; } else { img.hidden = true; }
+  $("dlg-group").textContent = sp.group_name === "flagermus" ? "Flagermus" : "Fugl";
+  $("dlg-name").textContent = nameOf(sci);
+  $("dlg-sci").textContent = sci;
+  const daysSeen = new Set(S.daily.filter(r => r.scientific_name === sci).map(r => r.day)).size;
+  const todayN = S.today.filter(d => d.scientific_name === sci).length;
+  const facts = [["I dag", `${todayN} fund`], ["Dage hørt", `${daysSeen} (seneste år)`],
+    ["Første gang", sp.first_seen ? dtFmt.format(new Date(sp.first_seen)) : "–"], ["Senest", sp.last_seen ? dtFmt.format(new Date(sp.last_seen)) : "–"]];
+  $("dlg-facts").replaceChildren(...facts.map(([k, v]) => el("div", {}, el("span", { class: "eyebrow", text: k }), el("b", { text: v }))));
+  const clip = S.clipsToday.get(sci);
+  const cbox = $("dlg-clip"); cbox.replaceChildren();
+  const cpath = clip?.clip_path || sp.latest_clip_path, spath = clip?.spectrogram_path || sp.latest_spectrogram_path;
+  if (cpath) {
+    const b = playBtn(cpath, nameOf(sci)); b.style.position = "static";
+    cbox.append(el("div", { style: "display:flex;gap:10px;align-items:center;margin-bottom:8px" }, b,
+      el("span", { class: "credit", text: clip ? `Dagens bedste klip · ${pct(clip.confidence)} sikkerhed` : `Seneste klip · ${sp.latest_clip_detected_at ? dtFmt.format(new Date(sp.latest_clip_detected_at)) : ""}` })));
+    if (spath) cbox.append(el("img", { class: "spec", src: media(spath), alt: `Spektrogram af ${nameOf(sci)}`, loading: "lazy" }));
+  }
+  drawRhythm($("dlg-rhythm"), hourHist(sci), 520, 200);
+  const cr = $("dlg-credit"); cr.replaceChildren();
+  if (sp.image_credit) {
+    cr.append(`Foto: ${sp.image_credit} · ${sp.image_license || ""} · `);
+    if (sp.image_source_url && /^https:\/\//.test(sp.image_source_url)) cr.append(el("a", { href: sp.image_source_url, target: "_blank", rel: "noopener", text: "Wikimedia Commons" }));
+  }
+  dlg.showModal();
+}
+$("dlg-close").addEventListener("click", () => $("dlg").close());
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+
+function renderCredits() {
+  const rows = [...S.species.values()].filter(s => s.image_credit).sort((a, b) => nameOf(a.scientific_name).localeCompare(nameOf(b.scientific_name), "da"));
+  $("credits").replaceChildren(...rows.map(s => {
+    const d = el("div", {}, el("b", { text: nameOf(s.scientific_name) }), ` · ${s.image_credit} · ${s.image_license || ""} `);
+    if (s.image_source_url && /^https:\/\//.test(s.image_source_url)) d.append(el("a", { href: s.image_source_url, target: "_blank", rel: "noopener", text: "kilde" }));
+    return d;
+  }));
+}
+
+// ======================================================================== styring
+for (const b of document.querySelectorAll("[data-period]")) b.addEventListener("click", () => {
+  S.period = +b.dataset.period;
+  document.querySelectorAll("[data-period]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  renderCollage();
+});
+for (const b of document.querySelectorAll("[data-range]")) b.addEventListener("click", () => {
+  S.range = +b.dataset.range;
+  document.querySelectorAll("[data-range]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  renderTrends();
+});
+$("rhythm-sel").addEventListener("change", renderRhythmSelect);
+window.addEventListener("scroll", hideTip, { passive: true });
+let rzT = 0, lastW = window.innerWidth;
+window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) < 8) return; lastW = window.innerWidth; renderTrends(); renderRhythmSelect(); renderHeat(); }, 200); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
+
+async function refreshLive() {
+  try {
+    const [st] = await Promise.all([loadStatus(), loadSpecies(), loadToday()]);
+    renderStatus(st);
+    const feedList = S.today.length ? S.today : await loadLatestAny();
+    renderCollage(); renderHeat(); renderFeed(feedList);
+    $("updated").textContent = `Sidst opdateret ${tFmt.format(new Date())} · opdateres hvert minut`;
+  } catch (e) {
+    $("updated").replaceChildren(el("span", { class: "err", text: `Kunne ikke hente data (${e.message}). Prøver igen om et minut.` }));
+  }
+}
+async function refreshPatterns() {
+  try { await loadPatterns(); renderNow(); renderRhythmSelect(); renderTrends(); renderBats(); renderCredits(); renderHeat(); }
+  catch (e) { console.warn(e); }
+}
+(async () => {
+  await refreshLive();
+  await refreshPatterns();
+  setInterval(refreshLive, 60000);
+  setInterval(refreshPatterns, 30 * 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshLive(); });
+})();
+</script>
+</body>
+</html>
