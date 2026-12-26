@@ -171,6 +171,8 @@ select { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
 .specbox img { display: block; width: 100%; filter: url(#duo); max-width: 100%; aspect-ratio: 800/240; object-fit: cover; }
 .specbox.none { aspect-ratio: 800/240; display: grid; place-items: center; font: 400 11px var(--font-data); color: var(--muted); background: color-mix(in oklab, var(--moss-soft) 40%, var(--paper)); }
 .dc .specbox, .sp .specbox { border-bottom: 1px solid var(--line); }
+.specbox.seekable { cursor: pointer; }
+.playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--ochre); box-shadow: 0 0 0 1px rgba(250,247,239,.7); pointer-events: none; }
 
 /* ---------------------------------------------------------- diagrammer */
 .chart { width: 100%; height: auto; display: block; overflow: visible; }
@@ -517,19 +519,39 @@ function hideTip() { tip.hidden = true; }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000); }
 
 const player = $("player");
-function playBtn(path, label, cls = "play") {
+let headRAF = 0;
+function clearHeads() { cancelAnimationFrame(headRAF); document.querySelectorAll(".playhead").forEach(e => e.remove()); }
+function runHead() {
+  cancelAnimationFrame(headRAF);
+  const box = S.playSpec; if (!box) return;
+  let line = box.querySelector(".playhead");
+  if (!line) { line = el("div", { class: "playhead" }); box.append(line); }
+  const tick = () => { const d = player.duration; if (d && isFinite(d)) line.style.left = Math.min(100, 100 * player.currentTime / d) + "%"; if (!player.paused) headRAF = requestAnimationFrame(tick); };
+  tick();
+}
+// afspil-knap; spec = det spektrogram, der hører til klippet (linjen løber hen over det, og et tryk på det afspiller derfra)
+function playBtn(path, label, cls = "play", spec = null) {
   const b = el("button", { class: cls, type: "button", "aria-label": `Afspil ${label}` }, playIcon());
-  b.addEventListener("click", ev => {
-    ev.stopPropagation();
-    if (S.playing === b) { player.pause(); return; }
-    player.src = media(path); player.play().catch(() => {});
-    if (S.playing) { S.playing.classList.remove("on"); S.playing.replaceChildren(playIcon()); }
-    S.playing = b; b.classList.add("on"); b.replaceChildren(pauseIcon());
-  });
+  const start = (frac = null) => {
+    const src = media(path), same = player.src === src;
+    if (S.playing && S.playing !== b) { S.playing.classList.remove("on"); S.playing.replaceChildren(playIcon()); }
+    if (S.playSpec !== spec) clearHeads();
+    if (!same) player.src = src;
+    const go = () => { if (frac != null && isFinite(player.duration)) player.currentTime = frac * player.duration; player.play().catch(() => {}); };
+    if (frac != null && (!same || !isFinite(player.duration))) player.addEventListener("loadedmetadata", go, { once: true }); else go();
+    S.playing = b; S.playSpec = spec; b.classList.add("on"); b.replaceChildren(pauseIcon());
+  };
+  b.addEventListener("click", ev => { ev.stopPropagation(); if (S.playing === b && !player.paused) { player.pause(); return; } start(); });
+  if (spec && spec.querySelector("img")) {
+    spec.classList.add("seekable"); spec.title = "Tryk for at afspille herfra";
+    spec.addEventListener("click", ev => { ev.stopPropagation(); const r = spec.getBoundingClientRect(); start(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width))); });
+  }
   return b;
 }
-player.addEventListener("pause", () => { if (S.playing) { S.playing.classList.remove("on"); S.playing.replaceChildren(playIcon()); S.playing = null; } });
-player.addEventListener("ended", () => player.dispatchEvent(new Event("pause")));
+player.addEventListener("play", runHead);
+player.addEventListener("seeked", runHead);
+player.addEventListener("pause", () => { cancelAnimationFrame(headRAF); if (S.playing) { S.playing.classList.remove("on"); S.playing.replaceChildren(playIcon()); S.playing = null; } });
+player.addEventListener("ended", () => { clearHeads(); S.playSpec = null; });
 
 // ======================================================================== indlæsning
 const DET = "id,source,detected_at,scientific_name,common_name_da,confidence,details";
@@ -683,16 +705,17 @@ function renderDaily() {
 function detCard(d) {
   const sci = d.scientific_name, sp = spOf(sci), t = new Date(d.detected_at), isToday = localDay(t) === today();
   const dclip = isToday ? S.clipsToday.get(sci) : null;
-  const clip = dclip?.clip_path || sp.latest_clip_path, spec = dclip?.spectrogram_path || sp.latest_spectrogram_path;
+  const pair = dclip?.clip_path ? { clip: dclip.clip_path, spec: dclip.spectrogram_path } : { clip: sp.latest_clip_path, spec: sp.latest_spectrogram_path };
+  const clip = pair.clip, specEl = specBox(pair.spec);
   const det = d.details || {};
   const when = isToday ? "i dag " + tFmt.format(t) : dtFmt.format(t);
   const sub = `${when}${d.source === "batdetect2" ? ` · ${det.n_calls ?? "?"} kald${det.species_uncertain ? " · art usikker" : ""}` : ""}`;
   const tr = el("div", { class: "tr", title: "Sikkerhed" }), bar = el("i"); bar.style.width = Math.round(d.confidence * 100) + "%"; tr.append(bar);
-  return el("article", { class: "dc" }, specBox(spec),
+  return el("article", { class: "dc" }, specEl,
     el("div", { class: "in" },
       el("div", { class: "top" }, el("span", { onclick: () => openSpecies(sci) }, thumb(sci, "th")),
         el("div", { class: "who", onclick: () => openSpecies(sci) }, el("b", { text: nameOf(sci) }), el("span", { text: sub })),
-        clip ? playBtn(clip, nameOf(sci), "play static") : null),
+        clip ? playBtn(clip, nameOf(sci), "play static", specEl) : null),
       el("div", { class: "cbar" + (d.confidence < 0.75 ? " low" : "") }, tr, el("span", { text: pct(d.confidence) }),
         hideBtn("Skjul", () => setDetHidden(d.id, true, `${nameOf(sci)} ${when}`)))));
 }
@@ -915,9 +938,10 @@ function renderArchive() {
     const card = el("article", { class: "sp", tabindex: "0", role: "button", "aria-label": `${nameOf(sci)}, åbn detaljer` });
     card.append(el("div", { class: "ph" }, s.image_path ? el("img", { src: media(s.image_path), alt: "", loading: "lazy" }) : null,
       s.group_name === "flagermus" ? el("span", { class: "tag", text: "Flagermus" }) : null));
-    card.append(specBox(s.latest_spectrogram_path));
+    const specEl = specBox(s.latest_spectrogram_path);
+    card.append(specEl);
     card.append(el("div", { class: "in" },
-      el("div", { class: "top" }, el("div", {}, el("h3", { text: nameOf(sci) }), el("div", { class: "sci", text: sci })), s.latest_clip_path ? playBtn(s.latest_clip_path, nameOf(sci), "play static") : null),
+      el("div", { class: "top" }, el("div", {}, el("h3", { text: nameOf(sci) }), el("div", { class: "sci", text: sci })), s.latest_clip_path ? playBtn(s.latest_clip_path, nameOf(sci), "play static", specEl) : null),
       el("div", { class: "facts" }, el("span", { text: `${n} fund` }), el("span", { text: `${dd} ${dd === 1 ? "dag" : "dage"}` }),
         el("span", { text: s.last_seen ? `senest ${dtFmt.format(new Date(s.last_seen))}` : "" }), el("span", { text: s.first_seen ? `første ${dtFmt.format(new Date(s.first_seen))}` : "" }))));
     card.addEventListener("click", () => openSpecies(sci));
@@ -1014,11 +1038,12 @@ function openSpecies(sci) {
     ["Første gang", sp.first_seen ? dtFmt.format(new Date(sp.first_seen)) : "–"], ["Senest", sp.last_seen ? dtFmt.format(new Date(sp.last_seen)) : "–"]];
   $("dlg-facts").replaceChildren(...facts.map(([k, v]) => el("div", {}, el("span", { class: "eyebrow", text: k }), el("b", { text: v }))));
   const clip = S.clipsToday.get(sci), cbox = $("dlg-clip"); cbox.replaceChildren();
-  const cpath = clip?.clip_path || sp.latest_clip_path, spath = clip?.spectrogram_path || sp.latest_spectrogram_path;
+  const cpath = clip?.clip_path || sp.latest_clip_path, spath = clip?.clip_path ? clip.spectrogram_path : sp.latest_spectrogram_path;
   if (cpath) {
-    cbox.append(el("div", { style: "display:flex;gap:12px;align-items:center;margin-bottom:10px" }, playBtn(cpath, nameOf(sci), "play static"),
+    const specEl = spath ? specBox(spath) : null; if (specEl) specEl.classList.add("dlg-spec");
+    cbox.append(el("div", { style: "display:flex;gap:12px;align-items:center;margin-bottom:10px" }, playBtn(cpath, nameOf(sci), "play static", specEl),
       el("span", { class: "credit", text: clip ? `Dagens bedste klip · ${pct(clip.confidence)} sikkerhed` : `Seneste klip${sp.latest_clip_detected_at ? " · " + dtFmt.format(new Date(sp.latest_clip_detected_at)) : ""}` })));
-    if (spath) { const b = specBox(spath); b.classList.add("dlg-spec"); cbox.append(b); }
+    if (specEl) cbox.append(specEl);
   }
   const cr = $("dlg-credit"); cr.replaceChildren();
   if (sp.image_credit) { cr.append(`Foto: ${sp.image_credit} · ${sp.image_license || ""} · `);
@@ -1028,6 +1053,7 @@ function openSpecies(sci) {
   requestAnimationFrame(() => drawRhythm($("dlg-rhythm"), hourHist(sci), 200));
 }
 $("dlg-close").addEventListener("click", () => $("dlg").close());
+$("dlg").addEventListener("close", () => { if (S.playSpec && $("dlg").contains(S.playSpec)) { player.pause(); clearHeads(); S.playSpec = null; } });
 $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
 
 // ======================================================================== visninger og topbjælke
