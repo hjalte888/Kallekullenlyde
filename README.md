@@ -1,4 +1,4 @@
-# Sommerhusets lyde
+# Kallekullens lyde
 
 Live-side for lyttestationen ved sommerhuset: fugle (BirdNET-Go) og flagermus (BatDetect2) optaget med en AudioMoth på en Raspberry Pi.
 
