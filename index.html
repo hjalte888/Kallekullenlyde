@@ -112,7 +112,11 @@ select { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
 .tile.tall { grid-row: span 2; }
 .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; transition: transform 1.2s ease; filter: saturate(.92) contrast(.98); }
 @media (prefers-reduced-motion: no-preference) { .tile:hover img { transform: scale(1.035); } }
+.tile img.bg { inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); z-index: -2; filter: blur(22px) saturate(.85) brightness(.96); transform: none !important; display: none; }
+.tile.contain img.bg { display: block; }
+.tile.contain img.fg { object-fit: contain; }
 .tile.past img { filter: saturate(.45) contrast(.92) brightness(1.04); opacity: .82; }
+.tile.past img.bg { filter: blur(22px) saturate(.4) brightness(1); }
 .tile .cap { position: absolute; inset: auto 0 0 0; padding: 40px 16px 14px; color: #fbf8f0; background: linear-gradient(to top, rgba(30,36,24,.72), rgba(30,36,24,0)); display: grid; gap: 2px; }
 .tile.past .cap { background: linear-gradient(to top, rgba(30,36,24,.55), rgba(30,36,24,0)); }
 .tile .nm { font: 560 19px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
@@ -650,14 +654,36 @@ function speciesCounts(period) {
   }
   return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
 }
-function tileSize(i, n) {
-  if (n >= 3 && i === 0) return " big";
-  if (n >= 6 && (i === 1 || i === 4)) return " tall";
-  if (n >= 5 && (i === 2 || i === 7)) return " wide";
+// billedformater (bredde/højde), så fliserne kan vælges efter billedet og fuglen ikke skæres af
+S.dims = new Map();
+function ensureDims(urls, timeout = 2500) {
+  const todo = urls.filter(u => u && !S.dims.has(u));
+  if (!todo.length) return Promise.resolve();
+  return Promise.race([
+    Promise.all(todo.map(u => new Promise(res => { const im = new Image(); im.onload = () => { S.dims.set(u, im.naturalWidth / im.naturalHeight); res(); }; im.onerror = () => { S.dims.set(u, 1.4); res(); }; im.src = u; }))),
+    new Promise(res => setTimeout(res, timeout)),
+  ]);
+}
+function tileSize(i, n, ar) {
+  if (n >= 3 && i === 0) return " big";                       // næsten kvadratisk
+  if (i < 9 && n >= 5) {
+    if (ar && ar < 0.9) return " tall";                       // høje billeder får høje fliser
+    if (ar && ar > 1.55 && (i % 3 === 2 || i === 1)) return " wide";   // brede billeder får brede fliser
+  }
   return "";
 }
+// vis hele billedet med sløret baggrund, hvis flisens og billedets format er for forskellige
+function fitTiles() {
+  for (const t of document.querySelectorAll("#collage .tile")) {
+    const ar = S.dims.get(t.dataset.img), w = t.clientWidth, h = t.clientHeight;
+    if (!ar || !w || !h) { t.classList.remove("contain"); continue; }
+    const tr = w / h, mismatch = Math.max(ar / tr, tr / ar);
+    t.classList.toggle("contain", mismatch > 1.6);
+  }
+}
+let colTok = 0;
 function renderCollage() {
-  const box = $("collage"), period = S.period;
+  const tok = ++colTok, period = S.period;
   $("nav-period-label").textContent = period === 1 ? "I dag" : `Seneste ${period} dage`;
   document.querySelectorAll("[data-period]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.period === period)));
   let list = speciesCounts(period).map(([sci, o]) => ({ sci, o, past: false }));
@@ -665,22 +691,29 @@ function renderCollage() {
     const seen = new Set(list.map(x => x.sci));
     list = list.concat(speciesCounts(30).filter(([sci]) => !seen.has(sci)).map(([sci, o]) => ({ sci, o, past: true })).slice(0, Math.max(0, 18 - list.length)));
   }
+  const box = $("collage");
   if (!list.length) { box.replaceChildren(el("div", { class: "empty", style: "grid-column:1/-1;text-align:center", text: "Stille ved Kallekullen indtil videre. Fuglene vågner typisk omkring solopgang." })); return; }
-  const nNow = list.filter(x => !x.past).length;
-  box.replaceChildren(...list.map(({ sci, o, past }, i) => {
-    const sp = spOf(sci);
-    const img = sp.image_path ? el("img", { src: media(sp.image_path), alt: "", loading: i < 8 ? "eager" : "lazy", decoding: "async" })
-              : sp.latest_spectrogram_path ? el("img", { src: media(sp.latest_spectrogram_path), alt: "" }) : el("div", { class: "noimg", text: nameOf(sci)[0] || "?" });
-    const meta = past ? (sp.last_seen ? `senest ${dtFmt.format(new Date(sp.last_seen))}` : "")
-               : period === 1 ? `${o.n} fund · senest ${tFmt.format(new Date(o.last))}` : `${o.n} fund · ${o.days} dag${o.days === 1 ? "" : "e"}`;
-    const t = el("button", { class: "tile" + (past ? " past" : tileSize(i, Math.max(nNow, period === 1 ? 3 : nNow))), type: "button", "aria-label": `${nameOf(sci)}, ${meta}` }, img,
-      sp.group_name === "flagermus" ? el("span", { class: "tag", text: "Flagermus" }) : (!past && period === 1 ? el("span", { class: "tag", text: "Hørt i dag" }) : null),
-      el("span", { class: "cap" }, el("span", { class: "nm", text: nameOf(sci) }), el("span", { class: "mt", text: meta })));
-    const clip = (!past && period === 1 && S.clipsToday.get(sci)?.clip_path) || sp.latest_clip_path;
-    if (clip) t.append(playBtn(clip, nameOf(sci)));
-    t.addEventListener("click", () => openSpecies(sci));
-    return t;
-  }));
+  const imgOf = sci => { const sp = spOf(sci); return media(sp.image_path || sp.latest_spectrogram_path); };
+  ensureDims(list.map(x => imgOf(x.sci))).then(() => {
+    if (tok !== colTok) return;
+    const nNow = list.filter(x => !x.past).length;
+    box.replaceChildren(...list.map(({ sci, o, past }, i) => {
+      const sp = spOf(sci), url = imgOf(sci);
+      const meta = past ? (sp.last_seen ? `senest ${dtFmt.format(new Date(sp.last_seen))}` : "")
+                 : period === 1 ? `${o.n} fund · senest ${tFmt.format(new Date(o.last))}` : `${o.n} fund · ${o.days} dag${o.days === 1 ? "" : "e"}`;
+      const size = past ? "" : tileSize(i, Math.max(nNow, period === 1 ? 3 : nNow), S.dims.get(url));
+      const t = el("button", { class: "tile" + size + (past ? " past" : ""), type: "button", "data-img": url || "", "aria-label": `${nameOf(sci)}, ${meta}` },
+        url ? el("img", { class: "bg", src: url, alt: "", "aria-hidden": "true" }) : null,
+        url ? el("img", { class: "fg", src: url, alt: "", loading: i < 8 ? "eager" : "lazy", decoding: "async" }) : el("div", { class: "noimg", text: nameOf(sci)[0] || "?" }),
+        sp.group_name === "flagermus" ? el("span", { class: "tag", text: "Flagermus" }) : (!past && period === 1 ? el("span", { class: "tag", text: "Hørt i dag" }) : null),
+        el("span", { class: "cap" }, el("span", { class: "nm", text: nameOf(sci) }), el("span", { class: "mt", text: meta })));
+      const clip = (!past && period === 1 && S.clipsToday.get(sci)?.clip_path) || sp.latest_clip_path;
+      if (clip) t.append(playBtn(clip, nameOf(sci)));
+      t.addEventListener("click", () => openSpecies(sci));
+      return t;
+    }));
+    requestAnimationFrame(fitTiles);
+  });
 }
 
 // ======================================================================== live-bar
@@ -1192,7 +1225,7 @@ $("pat-sel").addEventListener("change", e => { S.pat = e.target.value; renderPat
 window.addEventListener("scroll", hideTip, { passive: true });
 document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 let rzT = 0, lastW = window.innerWidth;
-window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) < 8) return; lastW = window.innerWidth; renderView(); }, 200); });
+window.addEventListener("resize", () => { if (S.view === "forside") requestAnimationFrame(fitTiles); clearTimeout(rzT); rzT = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) < 8) return; lastW = window.innerWidth; renderView(); }, 200); });
 
 async function refreshLive() {
   try {
