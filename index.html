@@ -10,22 +10,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..650,100&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: forsiden er kun collagen af arter; en blød topbjælke glider frem, når man bevæger musen
-   (eller rører skærmen) og fører videre til Oversigt, Mønstre og Arter. Én lys verden: creme papir,
-   mosgrøn som eneste accent, okker til solen. Bevidst kun ét tema. */
+/* Layout: forsiden er kun collagen; en blød topbjælke glider frem ved musebevægelse eller berøring.
+   Oversigt = dagens arter time for time + seneste fund som kort. Mønstre = aktivitetskalender (dag x time
+   med sol), artskurve, top-arter, døgnrytme og sæson. Arter = arkiv. Én lys verden: creme papir,
+   mosgrøn som eneste accent, okker til solen. */
 :root {
   color-scheme: light;
-  --bg: #f3eee2;          /* creme */
-  --paper: #faf7ef;       /* lysere papir til flader */
-  --ink: #2b3326;         /* mos-sort */
+  --bg: #f3eee2;
+  --paper: #faf7ef;
+  --ink: #2b3326;
   --ink-2: #5b6451;
   --muted: #8b8f78;
   --line: #e3dccb;
-  --moss: #5f7a3a;        /* accent */
+  --moss: #5f7a3a;
   --moss-deep: #3d5225;
   --moss-soft: #dfe5c8;
-  --ochre: #b5852e;       /* sol */
-  --bark: #6f5a43;        /* nat-tone */
+  --ochre: #b5852e;
+  --bark: #6f5a43;
   --good: #4f8a2a; --warn: #d39a1c; --crit: #b8432f;
   --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -63,7 +64,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; justify-content: space-between;
   padding: 10px 12px 10px 20px; border-radius: 999px;
-  background: color-mix(in oklab, var(--paper) 86%, transparent);
+  background: color-mix(in oklab, var(--paper) 88%, transparent);
   backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
   border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
   box-shadow: 0 8px 30px -12px rgba(43,51,38,.25);
@@ -86,22 +87,21 @@ body.idle .nav { opacity: 0; transform: translateY(-14px); pointer-events: none;
 @media (prefers-reduced-motion: no-preference) { .dot.good { animation: pulse 2.6s ease-in-out infinite; } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--good) 0%, transparent); } }
 
-.hint { position: fixed; z-index: 15; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%);
-  font: 500 12px var(--font-data); letter-spacing: .06em; color: var(--paper); background: rgba(43,51,38,.55); padding: 7px 12px; border-radius: 999px;
-  transition: opacity .6s ease; pointer-events: none; white-space: nowrap; }
-body:not(.idle) .hint, body:not([data-view="forside"]) .hint { opacity: 0; }
-
 /* ---------------------------------------------------------- visninger */
 main { max-width: 1240px; margin: 0 auto; }
-.view { padding-top: calc(env(safe-area-inset-top, 0px) + var(--nav-h) + 36px); padding-bottom: 72px; display: grid; gap: 40px; }
+.view { padding-top: calc(env(safe-area-inset-top, 0px) + var(--nav-h) + 36px); padding-bottom: 72px; display: grid; gap: 44px; }
 .view > * { min-width: 0; }
 #v-forside.view { padding-top: calc(env(safe-area-inset-top, 0px) + 16px); padding-bottom: 16px; gap: 0; }
 .section-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; margin-bottom: 16px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--paper); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--paper); flex-wrap: wrap; }
 .seg button { border: 0; background: none; padding: 5px 13px; border-radius: 999px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
 .seg button[aria-pressed="true"] { background: var(--moss); color: var(--paper); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; min-width: 0; }
-.empty { padding: 28px; border: 1px dashed color-mix(in oklab, var(--moss) 35%, var(--line)); border-radius: var(--r); color: var(--ink-2); background: color-mix(in oklab, var(--paper) 70%, transparent); }
+.empty { padding: 26px; border: 1px dashed color-mix(in oklab, var(--moss) 35%, var(--line)); border-radius: var(--r); color: var(--ink-2); background: color-mix(in oklab, var(--paper) 70%, transparent); }
+.grid2 { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 920px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+select { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); max-width: 100%; }
 
 /* ---------------------------------------------------------- collage (forsiden) */
 .collage { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: clamp(150px, 23vh, 260px); grid-auto-flow: dense; align-content: start; }
@@ -112,48 +112,65 @@ main { max-width: 1240px; margin: 0 auto; }
 .tile.tall { grid-row: span 2; }
 .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; transition: transform 1.2s ease; filter: saturate(.92) contrast(.98); }
 @media (prefers-reduced-motion: no-preference) { .tile:hover img { transform: scale(1.035); } }
+.tile.past img { filter: saturate(.45) contrast(.92) brightness(1.04); opacity: .82; }
 .tile .cap { position: absolute; inset: auto 0 0 0; padding: 40px 16px 14px; color: #fbf8f0; background: linear-gradient(to top, rgba(30,36,24,.72), rgba(30,36,24,0)); display: grid; gap: 2px; }
+.tile.past .cap { background: linear-gradient(to top, rgba(30,36,24,.55), rgba(30,36,24,0)); }
 .tile .nm { font: 560 19px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
 .tile.big .nm { font-size: clamp(26px, 3vw, 38px); }
 .tile .mt { font: 400 12px/1.3 var(--font-data); opacity: .9; }
-.tile .tag { position: absolute; top: 10px; left: 10px; font: 500 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: .08em; background: rgba(30,36,24,.55); color: #fbf8f0; padding: 6px 8px; border-radius: 999px; }
-.tile.past img { filter: saturate(.45) contrast(.92) brightness(1.04); opacity: .82; }
-.tile.past .cap { background: linear-gradient(to top, rgba(30,36,24,.55), rgba(30,36,24,0)); }
+.tag { position: absolute; top: 10px; left: 10px; font: 500 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: .08em; background: rgba(30,36,24,.55); color: #fbf8f0; padding: 6px 8px; border-radius: 999px; }
 .tile .noimg { position: absolute; inset: 0; display: grid; place-items: center; font: 560 44px var(--font-display); color: var(--moss); z-index: -1; }
-.collage-note { position: fixed; z-index: 14; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); max-width: min(420px, calc(100vw - 32px)); }
 .play { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(30,36,24,.5); color: #fbf8f0; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(4px); }
 .play svg { width: 14px; height: 14px; }
 .play.on { background: var(--moss); }
-.play.static { position: static; background: var(--moss-soft); color: var(--moss-deep); flex: none; }
+.play.static { position: static; background: var(--moss-soft); color: var(--moss-deep); flex: none; backdrop-filter: none; }
 .play.static.on { background: var(--moss); color: var(--paper); }
 
-/* ---------------------------------------------------------- oversigt */
+/* ---------------------------------------------------------- nøgletal */
 .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-.stat { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 4px; }
-.stat b { font: 500 22px/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+.stat { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.stat b { font: 500 24px/1.15 var(--font-display); font-variation-settings: "SOFT" 100; display: flex; gap: 10px; align-items: center; }
 .stat span { font-size: 13px; color: var(--ink-2); }
-.grid2 { display: grid; gap: 24px; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
-@media (max-width: 920px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-.heat-scroll { overflow-x: auto; padding-top: 22px; }
-.heat { display: grid; grid-template-columns: minmax(110px, 170px) repeat(24, minmax(14px, 1fr)); gap: 3px; min-width: 580px; position: relative; }
-.heat .lab { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; align-self: center; cursor: pointer; }
-.heat .lab:hover { color: var(--moss-deep); text-decoration: underline; }
-.heat .cell { height: 22px; border-radius: 5px; }
-.heat .hr { font: 400 11px var(--font-data); color: var(--muted); text-align: center; }
+
+/* ---------------------------------------------------------- dagens arter time for time */
+.scrollx { overflow-x: auto; }
+.daytbl { display: grid; grid-template-columns: minmax(150px, 220px) repeat(24, minmax(26px, 1fr)) 54px; gap: 3px; min-width: 860px; position: relative; align-items: center; padding-top: 24px; }
+.daytbl .hd { font: 400 11px var(--font-data); color: var(--muted); text-align: center; }
+.daytbl .hd.tot { text-align: right; }
+.daytbl .spc { display: flex; gap: 10px; align-items: center; min-width: 0; cursor: pointer; padding: 0 8px 0 0; border: 0; background: none; text-align: left; }
+.daytbl .spc:hover span { color: var(--moss-deep); text-decoration: underline; }
+.daytbl .spc img, .daytbl .spc i { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; background: var(--moss-soft); }
+.daytbl .spc span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; font-weight: 500; }
+.daytbl .c { height: 32px; border-radius: 7px; display: grid; place-items: center; font: 500 11.5px var(--font-data); color: var(--ink); font-variant-numeric: tabular-nums; }
+.daytbl .c.dark { color: var(--paper); }
+.daytbl .tot { font: 500 14px var(--font-data); text-align: right; }
 .legend { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
-.legend .ramp { width: 120px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, color-mix(in oklab, var(--moss-deep) 12%, var(--paper)), var(--moss-deep)); }
-.legend .sunkey { display: inline-block; width: 14px; border-top: 2px dashed var(--ochre); vertical-align: middle; }
-.sunline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ochre); pointer-events: none; }
-.sunlab { position: absolute; top: -20px; transform: translateX(-50%); font: 500 11px var(--font-data); color: var(--ink-2); white-space: nowrap; }
-.feed { display: grid; gap: 2px; }
-.row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 8px; border-radius: 14px; }
-.row:hover { background: color-mix(in oklab, var(--moss-soft) 55%, transparent); }
-.row img, .row .ph { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--moss-soft); }
-.row .who { min-width: 0; cursor: pointer; }
-.row .who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .who span { font-size: 12.5px; color: var(--muted); }
-.conf { font: 500 12px var(--font-data); padding: 4px 8px; border-radius: 999px; background: var(--moss-soft); color: var(--moss-deep); white-space: nowrap; }
-.conf.low { background: color-mix(in oklab, var(--warn) 20%, var(--paper)); color: #6b4f0e; }
+.legend .ramp { width: 120px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, color-mix(in oklab, var(--moss-deep) 16%, var(--paper)), var(--moss-deep)); }
+.legend .sunkey { display: inline-block; width: 16px; border-top: 2px dashed var(--ochre); vertical-align: middle; }
+.sunline { position: absolute; top: 18px; bottom: 0; width: 0; border-left: 2px dashed var(--ochre); pointer-events: none; }
+.sunlab { position: absolute; top: -18px; transform: translateX(-50%); font: 500 11px var(--font-data); color: var(--ink-2); white-space: nowrap; }
+
+/* ---------------------------------------------------------- fund-kort */
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.dc { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.dc .in { padding: 12px 14px 12px; display: grid; gap: 10px; align-content: start; }
+.dc .top { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.dc .th { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: var(--moss-soft); cursor: pointer; display: block; }
+.dc .who { min-width: 0; flex: 1; cursor: pointer; }
+.dc .who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc .who span { font-size: 12.5px; color: var(--muted); }
+.cbar { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; font: 500 12px var(--font-data); color: var(--ink-2); }
+.cbar .tr { height: 6px; border-radius: 3px; background: var(--moss-soft); overflow: hidden; }
+.cbar .tr i { display: block; height: 100%; background: var(--moss); border-radius: 3px; }
+.cbar.low .tr i { background: var(--warn); }
+.mini { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 999px; font: 500 12px var(--font-body); white-space: nowrap; }
+.mini:hover { color: var(--crit); background: color-mix(in oklab, var(--crit) 9%, transparent); }
+.mini.restore:hover { color: var(--moss-deep); background: var(--moss-soft); }
+.mini:disabled { opacity: .5; cursor: default; }
+.specbox { position: relative; background: var(--paper); overflow: hidden; }
+.specbox img { display: block; width: 100%; filter: url(#duo); max-width: 100%; aspect-ratio: 800/240; object-fit: cover; }
+.specbox.none { aspect-ratio: 800/240; display: grid; place-items: center; font: 400 11px var(--font-data); color: var(--muted); background: color-mix(in oklab, var(--moss-soft) 40%, var(--paper)); }
+.dc .specbox, .sp .specbox { border-bottom: 1px solid var(--line); }
 
 /* ---------------------------------------------------------- diagrammer */
 .chart { width: 100%; height: auto; display: block; overflow: visible; }
@@ -161,72 +178,78 @@ main { max-width: 1240px; margin: 0 auto; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .ln { fill: none; stroke: var(--moss); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .ln2 { fill: none; stroke: var(--ochre); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .sun { fill: none; stroke: var(--ochre); stroke-width: 2; stroke-dasharray: 5 4; }
 .chart .area { fill: color-mix(in oklab, var(--moss) 16%, transparent); }
 .chart .bar { fill: var(--moss); }
 .chart .nightband { fill: color-mix(in oklab, var(--bark) 11%, transparent); }
 .chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart .pt { fill: var(--moss); stroke: var(--paper); stroke-width: 2; }
 .chart .pt2 { fill: var(--ochre); stroke: var(--paper); stroke-width: 2; }
-.chart-title { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 10px; }
+.chart .hl { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.chart-title { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 12px; }
 .chart-title .k { font: 500 12.5px var(--font-data); color: var(--ink-2); }
-select { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); max-width: 100%; }
+.charts { display: grid; gap: 28px; }
+.tops { display: grid; gap: 8px; }
+.topr { display: grid; grid-template-columns: 28px minmax(90px, 150px) minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 0; background: none; padding: 2px 0; text-align: left; cursor: pointer; }
+.topr img, .topr > i { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--moss-soft); display: block; }
+.topr span.n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.topr .tr { display: block; height: 14px; }
+.topr .tr i { display: block; height: 100%; background: var(--moss); border-radius: 0 4px 4px 0; }
+.topr:hover .tr i { background: var(--moss-deep); }
+.topr b { font: 500 13px var(--font-data); text-align: right; min-width: 3ch; }
 details.tbl { margin-top: 12px; font-size: 13px; }
-details.tbl summary { cursor: pointer; color: var(--ink-2); }
+details.tbl summary, details.more summary { cursor: pointer; color: var(--ink-2); }
 .tblwrap { overflow-x: auto; max-height: 300px; margin-top: 8px; }
 table { border-collapse: collapse; font-size: 12.5px; }
 th, td { padding: 4px 12px 4px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td.n { font-family: var(--font-data); text-align: right; }
-#tip { position: fixed; z-index: 60; pointer-events: none; background: var(--ink); color: var(--paper); font: 500 12.5px/1.4 var(--font-body); padding: 8px 10px; border-radius: 10px; max-width: 240px; transform: translate(-50%, calc(-100% - 10px)); }
+#tip { position: fixed; z-index: 60; pointer-events: none; background: var(--ink); color: var(--paper); font: 500 12.5px/1.4 var(--font-body); padding: 8px 10px; border-radius: 10px; max-width: 260px; transform: translate(-50%, calc(-100% - 10px)); }
 
 /* ---------------------------------------------------------- arter */
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .archive { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
 .sp { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: grid; grid-template-rows: auto auto 1fr; cursor: pointer; text-align: left; padding: 0; }
 .sp:hover { border-color: color-mix(in oklab, var(--moss) 40%, var(--line)); }
 .sp .ph { position: relative; aspect-ratio: 4/3; background: var(--moss-soft); max-width: 100%; }
 .sp .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.specbox { position: relative; isolation: isolate; background: var(--paper); overflow: hidden; }
-.specbox img { display: block; width: 100%; filter: url(#duo); max-width: 100%; }
-.sp .specbox { border-block: 1px solid var(--line); }
-.sp .specbox img { aspect-ratio: 800/240; object-fit: cover; }
-.sp .spec.none { aspect-ratio: 800/240; display: grid; place-items: center; font: 400 11px var(--font-data); color: var(--muted); background: color-mix(in oklab, var(--moss-soft) 40%, var(--paper)); }
 .sp .in { padding: 12px 16px 16px; display: grid; gap: 6px; align-content: start; }
 .sp .in .top { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
-.sp .sci { font-style: italic; font-size: 13px; color: var(--muted); }
+.sci { font-style: italic; font-size: 13px; color: var(--muted); }
 .sp .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 400 12px var(--font-data); color: var(--ink-2); }
-.pill { font: 500 11px var(--font-data); padding: 4px 8px; border-radius: 999px; background: var(--moss-soft); color: var(--moss-deep); }
+.hidelist { display: grid; gap: 0; margin-top: 10px; }
+.hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 7px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.hrow .w { min-width: 0; }
+.hrow .w b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.hrow .w span { font-size: 12px; color: var(--muted); }
+.hrow.is-hidden { opacity: .6; }
+.conf { font: 500 12px var(--font-data); padding: 3px 8px; border-radius: 999px; background: var(--moss-soft); color: var(--moss-deep); white-space: nowrap; }
+.conf.low { background: color-mix(in oklab, var(--warn) 20%, var(--paper)); color: #6b4f0e; }
 
-/* ---------------------------------------------------------- dialog */
-dialog { border: 0; padding: 0; border-radius: 22px; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(30,36,24,.45); }
+/* ---------------------------------------------------------- dialoger */
+dialog { border: 0; padding: 0; border-radius: 22px; width: min(780px, calc(100vw - 32px)); max-height: calc(100vh - 48px); background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(30,36,24,.45); }
 dialog::backdrop { background: rgba(43,51,38,.45); backdrop-filter: blur(3px); }
 .dlg-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--moss-soft); max-width: 100%; }
-.dlg-body { padding: 20px 24px 26px; display: grid; gap: 16px; }
+.dlg-body { padding: 20px 24px 26px; display: grid; gap: 18px; }
 .dfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .dfacts div { display: grid; gap: 2px; }
 .dfacts b { font: 500 17px var(--font-display); font-variation-settings: "SOFT" 100; }
 .close { position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(30,36,24,.5); color: #fbf8f0; cursor: pointer; font-size: 18px; }
 .credit { font-size: 12.5px; color: var(--muted); }
 .dlg-spec { border-radius: 12px; border: 1px solid var(--line); }
+details.more { border-top: 1px solid var(--line); padding-top: 12px; }
+.card details.more, details.more.card { border-top: 1px solid var(--line); }
+.pwform { display: grid; gap: 12px; }
+.pwform label { display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
+.pwform input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.btn { font: 500 14px var(--font-body); border: 0; border-radius: 999px; padding: 10px 18px; background: var(--moss); color: var(--paper); cursor: pointer; }
+.btn.ghost { background: var(--moss-soft); color: var(--moss-deep); }
+.btnrow { display: flex; gap: 10px; flex-wrap: wrap; }
+#pwdlg { width: min(440px, calc(100vw - 32px)); }
+#toast { position: fixed; z-index: 70; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px; font-size: 14px; max-width: calc(100vw - 32px); }
 footer { color: var(--muted); font-size: 12.5px; display: grid; gap: 8px; }
 footer details summary { cursor: pointer; }
 .credits { columns: 2 260px; margin-top: 8px; }
 .credits div { break-inside: avoid; margin-bottom: 4px; }
 .err { color: var(--crit); }
-.adm { font: 500 12px var(--font-data); border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); border-radius: 999px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
-.adm:hover { border-color: var(--crit); color: var(--crit); }
-.adm.armed { background: var(--crit); color: #fff; border-color: var(--crit); }
-.adm.restore:hover { border-color: var(--moss); color: var(--moss-deep); }
-.adm:disabled { opacity: .6; cursor: default; }
-.adminbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.login { display: grid; gap: 12px; }
-.login label { display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
-.login input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-.btn { font: 500 14px var(--font-body); border: 0; border-radius: 999px; padding: 10px 18px; background: var(--moss); color: var(--paper); cursor: pointer; }
-.btn.ghost { background: var(--moss-soft); color: var(--moss-deep); }
-body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
-.row.is-hidden { opacity: .55; }
-#toast { position: fixed; z-index: 70; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px; font-size: 14px; max-width: calc(100vw - 32px); }
-#dlg-admin { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
 </style>
 </head>
 <body class="idle" data-view="forside">
@@ -239,7 +262,7 @@ body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
     <a href="#moenstre" data-view="moenstre">Mønstre</a>
     <a href="#arter" data-view="arter">Arter</a>
   </div>
-  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  <div class="toolbar">
     <div class="seg" role="group" aria-label="Periode for collagen" id="period-seg">
       <button type="button" data-period="1" aria-pressed="true">I dag</button>
       <button type="button" data-period="7" aria-pressed="false">7 dage</button>
@@ -248,15 +271,12 @@ body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
     <span class="live" aria-live="polite"><span class="dot" id="st-dot"></span><span id="st-txt">Henter…</span></span>
   </div>
 </nav>
-<div class="hint" id="hint">Bevæg musen eller tryk for menu</div>
 
 <main>
-  <!-- ======================================== FORSIDE -->
-  <section class="view" id="v-forside" aria-label="Collage">
+  <section class="view" id="v-forside" aria-label="Collage af arter">
     <div class="collage" id="collage"><div class="empty" style="grid-column:1/-1">Henter arter…</div></div>
   </section>
 
-  <!-- ======================================== OVERSIGT -->
   <section class="view" id="v-oversigt" hidden aria-labelledby="h-over">
     <div>
       <div class="eyebrow">Oversigt</div>
@@ -265,57 +285,75 @@ body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
     </div>
     <div class="stats" id="stats"></div>
     <div>
-      <div class="section-head"><div><div class="eyebrow">Døgnet</div><h2>Hvornår synger hvem</h2>
-        <p class="sub">Arterne står i den rækkefølge, de blev hørt første gang i dag, så morgenkoret starter øverst.</p></div></div>
-      <div class="card">
-        <div class="heat-scroll"><div class="heat" id="heat" role="img" aria-label="Fund pr. art pr. time i dag"></div></div>
-        <div class="legend"><span>Få fund</span><span class="ramp"></span><span>Mange fund</span><span>·</span><span><span class="sunkey"></span> solopgang og solnedgang</span></div>
-        <details class="tbl"><summary>Vis som tabel</summary><div class="tblwrap" id="heat-tbl"></div></details>
-      </div>
-    </div>
-    <div class="grid2">
-      <div>
-        <div class="section-head"><div><div class="eyebrow">Live</div><h2>Seneste fund</h2></div></div>
-        <div class="card"><div class="feed" id="feed"><div class="empty">Henter…</div></div></div>
-      </div>
-      <div>
-        <div class="section-head"><div><div class="eyebrow">Natten · ultralyd</div><h2>Flagermus</h2></div></div>
-        <div class="card" style="display:grid;gap:12px">
-          <p class="sub" style="margin:0;font-size:14px">Kaldene er optaget i ultralyd og afspilles ti gange langsommere, så de kan høres. Modellen er trænet på britiske arter, så navnet er usikkert for nogle svenske arter.</p>
-          <div class="feed" id="bats"><div class="empty">Henter…</div></div>
+      <div class="section-head">
+        <div><div class="eyebrow">Dagsoversigt</div><h2>Dagens arter time for time</h2>
+          <p class="sub">Tallet i hver celle er antal fund i den time. Tryk på en art for lyd, spektrogram og mønstre.</p></div>
+        <div class="seg" role="group" aria-label="Sortering af dagens arter">
+          <button type="button" data-dsort="first" aria-pressed="true">Først hørt</button>
+          <button type="button" data-dsort="count" aria-pressed="false">Flest fund</button>
         </div>
       </div>
+      <div class="card">
+        <div class="scrollx"><div class="daytbl" id="daytbl" role="table" aria-label="Fund pr. art pr. time i dag"></div></div>
+        <div class="legend"><span>Få fund</span><span class="ramp"></span><span>Mange fund</span><span>·</span><span><span class="sunkey"></span> sol op og sol ned</span></div>
+        <details class="tbl"><summary>Vis som tabel</summary><div class="tblwrap" id="day-tbl"></div></details>
+      </div>
+    </div>
+    <div>
+      <div class="section-head"><div><div class="eyebrow">Live</div><h2>Seneste fund</h2>
+        <p class="sub">Hvert fund med spektrogram og sikkerhed. Er et fund helt usandsynligt, kan du skjule det med jeres fælles adgangskode.</p></div></div>
+      <div class="cards" id="feed"><div class="empty">Henter…</div></div>
+    </div>
+    <div>
+      <div class="section-head"><div><div class="eyebrow">Natten · ultralyd</div><h2>Flagermus</h2>
+        <p class="sub">Kaldene er optaget i ultralyd og afspilles ti gange langsommere, så de kan høres. Modellen er trænet på britiske arter, så navnet er usikkert for nogle svenske arter.</p></div></div>
+      <div class="cards" id="bats"><div class="empty">Henter…</div></div>
     </div>
   </section>
 
-  <!-- ======================================== MØNSTRE -->
   <section class="view" id="v-moenstre" hidden aria-labelledby="h-trend">
     <div class="section-head">
       <div><div class="eyebrow">Trends og mønstre</div><h1 id="h-trend">Sæsonen ved Kallekullen</h1>
-        <p class="sub">Arter og fund pr. dag med temperaturen nedenunder på samme tidsakse, og hvornår på døgnet hver art er aktiv.</p></div>
-      <div class="seg" role="group" aria-label="Periode for graferne">
-        <button type="button" data-range="30" aria-pressed="false">30 dage</button>
-        <button type="button" data-range="90" aria-pressed="true">90 dage</button>
-        <button type="button" data-range="365" aria-pressed="false">1 år</button>
+        <p class="sub">Hvordan aktiviteten ændrer sig over dage og døgn. Vælg en art for at se dens egne mønstre.</p></div>
+      <div class="toolbar">
+        <select id="pat-sel" aria-label="Vælg art"></select>
+        <div class="seg" role="group" aria-label="Periode">
+          <button type="button" data-range="30" aria-pressed="false">30 dage</button>
+          <button type="button" data-range="90" aria-pressed="true">90 dage</button>
+          <button type="button" data-range="365" aria-pressed="false">1 år</button>
+        </div>
       </div>
     </div>
-    <div class="card" style="display:grid;gap:26px">
-      <div><div class="chart-title"><h3>Arter pr. dag</h3><span class="k" id="rich-k"></span></div><svg class="chart" id="rich" viewBox="0 0 1000 200" role="img" aria-label="Antal arter pr. dag"></svg></div>
+    <div class="stats" id="pstats"></div>
+    <div class="card">
+      <div class="chart-title"><div><div class="eyebrow">Døgn × dag</div><h3>Aktivitetskalender</h3></div><span class="k" id="cal-k"></span></div>
+      <p class="sub" style="margin:0 0 12px;font-size:14px">Hver søjle er en dag og hver række en time. Jo mørkere, jo flere fund. De stiplede linjer er sol op og sol ned, så du kan se morgenkoret følge solen gennem sæsonen.</p>
+      <svg class="chart" id="cal" viewBox="0 0 1000 340" role="img" aria-label="Aktivitet pr. time pr. dag"></svg>
+      <div class="legend"><span>Få fund</span><span class="ramp"></span><span>Mange fund</span><span>·</span><span><span class="sunkey"></span> sol op og sol ned</span></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="chart-title"><div><div class="eyebrow">Artskurve</div><h3>Arter i alt</h3></div><span class="k" id="acc-k"></span></div>
+        <svg class="chart" id="acc" viewBox="0 0 520 240" role="img" aria-label="Samlet antal arter over tid"></svg>
+      </div>
+      <div class="card">
+        <div class="chart-title"><div><div class="eyebrow">Mest aktive</div><h3>Top-arter i perioden</h3></div><span class="k" id="top-k"></span></div>
+        <div class="tops" id="tops"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chart-title"><div><div class="eyebrow">Mønster · 30 dage</div><h3>Døgnrytme</h3></div><span class="k" id="rhythm-k"></span></div>
+      <svg class="chart" id="rhythm" viewBox="0 0 520 240" role="img" aria-label="Døgnrytme"></svg>
+      <p class="sub" style="font-size:13.5px">Fund pr. time på døgnet. Det skraverede felt er natten, ud fra gennemsnittet af sol op og sol ned.</p>
+    </div>
+    <div class="card charts">
+      <div id="rich-wrap"><div class="chart-title"><h3>Arter pr. dag</h3><span class="k" id="rich-k"></span></div><svg class="chart" id="rich" viewBox="0 0 1000 200" role="img" aria-label="Antal arter pr. dag"></svg></div>
       <div><div class="chart-title"><h3>Fund pr. dag</h3><span class="k" id="det-k"></span></div><svg class="chart" id="dets" viewBox="0 0 1000 160" role="img" aria-label="Antal fund pr. dag"></svg></div>
       <div><div class="chart-title"><h3>Temperatur, døgnmiddel</h3><span class="k" id="tmp-k"></span></div><svg class="chart" id="tmp" viewBox="0 0 1000 160" role="img" aria-label="Døgnmiddeltemperatur"></svg></div>
       <details class="tbl"><summary>Vis som tabel</summary><div class="tblwrap" id="trend-tbl"></div></details>
     </div>
-    <div>
-      <div class="section-head">
-        <div><div class="eyebrow">Mønster · 30 dage</div><h2>Døgnrytme</h2>
-          <p class="sub">Fund pr. time på døgnet. Det skraverede felt er natten, ud fra gennemsnittet af sol op og sol ned i perioden.</p></div>
-        <select id="rhythm-sel" aria-label="Vælg art"></select>
-      </div>
-      <div class="card"><div class="chart-title"><span class="k" id="rhythm-k"></span></div><svg class="chart" id="rhythm" viewBox="0 0 520 240" role="img" aria-label="Døgnrytme"></svg></div>
-    </div>
   </section>
 
-  <!-- ======================================== ARTER -->
   <section class="view" id="v-arter" hidden aria-labelledby="h-arter">
     <div class="section-head">
       <div><div class="eyebrow">Arkiv</div><h1 id="h-arter">Arter hørt ved Kallekullen</h1>
@@ -335,13 +373,12 @@ body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
       </div>
     </div>
     <div class="archive" id="archive"><div class="empty">Henter…</div></div>
-    <div id="admin-panel" hidden>
-      <div class="section-head"><div><div class="eyebrow">Oprydning</div><h2>Skjulte fund og arter</h2>
-        <p class="sub">Skjulte fund tælles ikke med nogen steder på siden. Gendan dem her, hvis du har fortrudt.</p></div></div>
-      <div class="card" style="display:grid;gap:14px"><div class="feed" id="hidden-species"></div><div class="feed" id="hidden-list"></div></div>
-    </div>
+    <details class="more card" id="hidden-details">
+      <summary><b>Skjulte fund og arter</b> · fund, der er skjult som usandsynlige, kan gendannes her</summary>
+      <div class="hidelist" id="hidden-species"></div>
+      <div class="hidelist" id="hidden-list"></div>
+    </details>
     <footer>
-      <div class="adminbar"><button class="adm" id="admin-btn" type="button">Ryd op i fund</button><span id="admin-who"></span></div>
       <div id="updated">Opdateres automatisk.</div>
       <details><summary>Billedkreditering</summary><div class="credits" id="credits"></div></details>
       <div>Fugle genkendt med BirdNET (Cornell Lab of Ornithology), flagermus med BatDetect2. Vejr fra yr.no. Fotos fra Wikimedia Commons.</div>
@@ -355,14 +392,24 @@ body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
     <button class="close" type="button" id="dlg-close" aria-label="Luk">✕</button>
   </div>
   <div class="dlg-body">
-    <div><div class="eyebrow" id="dlg-group"></div><h2 id="dlg-name"></h2><div class="credit" id="dlg-sci" style="font-style:italic"></div></div>
+    <div><div class="eyebrow" id="dlg-group"></div><h2 id="dlg-name"></h2><div class="sci" id="dlg-sci"></div></div>
     <div class="dfacts" id="dlg-facts"></div>
     <div id="dlg-clip"></div>
     <div><div class="chart-title"><h3>Døgnrytme, 30 dage</h3></div><svg class="chart" id="dlg-rhythm" viewBox="0 0 520 200" role="img" aria-label="Døgnrytme for arten"></svg></div>
     <div class="credit" id="dlg-credit"></div>
-    <div id="dlg-admin" hidden></div>
+    <details class="more" id="dlg-more"><summary>Ryd op i fund af arten</summary><div id="dlg-admin" style="display:grid;gap:8px;margin-top:10px"></div></details>
   </div>
 </dialog>
+
+<dialog id="pwdlg" aria-labelledby="pw-h">
+  <form class="dlg-body pwform" id="pw-form">
+    <h2 id="pw-h">Adgangskode</h2>
+    <p class="sub" style="margin:0" id="pw-what"></p>
+    <label>Jeres fælles adgangskode<input id="pw-in" type="password" autocomplete="off" required></label>
+    <div class="btnrow"><button class="btn" type="submit" id="pw-ok">Skjul</button><button class="btn ghost" type="button" id="pw-cancel">Annuller</button></div>
+  </form>
+</dialog>
+
 <!-- felthåndbogs-spektrogram: stille = creme papir, kraftig lyd = dyb mos -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <filter id="duo" color-interpolation-filters="sRGB">
@@ -374,31 +421,22 @@ body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
     </feComponentTransfer>
   </filter>
 </svg>
-<dialog id="login" aria-labelledby="login-h">
-  <form class="dlg-body login" id="login-form">
-    <h2 id="login-h">Adgangskode</h2>
-    <p class="sub" style="margin:0" id="login-what"></p>
-    <label>Fælles adgangskode<input id="login-pw" type="password" autocomplete="off" required></label>
-    <div class="adminbar"><button class="btn" type="submit" id="login-ok">Skjul</button><button class="btn ghost" type="button" id="login-cancel">Annuller</button></div>
-    <div class="err" id="login-err" role="alert"></div>
-  </form>
-</dialog>
 <div id="toast" hidden role="status"></div>
 <div id="tip" hidden></div>
 <audio id="player" preload="none"></audio>
 
 <script>
 "use strict";
-// ======================================================================== opsætning
-// Offentlige værdier: publishable key må være offentlig; databasen giver besøgende kun læseadgang.
+// Offentlige værdier: publishable key må være offentlig; besøgende kan kun læse.
+// Skjul/gendan går gennem databasefunktioner, der kræver jeres fælles adgangskode hver gang.
 const CFG = {
   url: "https://drxicmfltncidylkatso.supabase.co",
   key: "sb_publishable_rRMEW6AgsKTliX3g8j4uug_W5WIFk0h",
   tz: "Europe/Stockholm",
 };
 const HDR = { apikey: CFG.key };
-const S = { species: new Map(), today: [], clipsToday: new Map(), daily: [], dailyAll: [], hourly: [], weather: [], sun: [], bats: [],
-            status: null, period: 1, range: 90, group: "", sort: "recent", view: "forside", playing: null };
+const S = { species: new Map(), today: [], clipsToday: new Map(), daily: [], dailyAll: [], hourly: [], weather: [], sun: [], bats: [], feedList: [],
+            status: null, period: 1, range: 90, group: "", sort: "recent", dsort: "first", pat: "", view: "forside", playing: null, cal: new Map(), dlgSci: null };
 
 // ======================================================================== data
 async function q(path) {
@@ -446,8 +484,9 @@ function ago(ms) {
   return `${Math.round(h / 24)} dage siden`;
 }
 const dec = (v, n = 1) => v == null ? "?" : v.toFixed(n).replace(".", ",");
+const hh = h => String(h).padStart(2, "0");
 
-// ======================================================================== små hjælpere
+// ======================================================================== hjælpere
 const $ = id => document.getElementById(id);
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
@@ -461,15 +500,21 @@ function el(tag, attrs = {}, ...kids) {
 }
 const SVGNS = "http://www.w3.org/2000/svg";
 function sv(tag, attrs = {}, text) { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; }
-const visibleSp = d => !(S.species.get(d.scientific_name) || {}).hidden;
-const nameOf = sci => (S.species.get(sci) || {}).common_name_da || sci;
+const spOf = sci => S.species.get(sci) || {};
+const visibleSp = d => !spOf(d.scientific_name).hidden;
+const nameOf = sci => spOf(sci).common_name_da || sci;
 const pct = c => `${Math.round(c * 100)} %`;
+const thumb = (sci, cls) => { const sp = spOf(sci); return sp.image_path ? el("img", { class: cls, src: media(sp.image_path), alt: "", loading: "lazy" }) : el("i", { class: cls }); };
+const specBox = path => path ? el("div", { class: "specbox" }, el("img", { src: media(path), alt: "Spektrogram", loading: "lazy" })) : el("div", { class: "specbox none", text: "intet spektrogram" });
 const icon = d => { const s = sv("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }); s.append(sv("path", { d, fill: "currentColor" })); return s; };
 const playIcon = () => icon("M4.5 2.5v11l9-5.5z"), pauseIcon = () => icon("M4 2.5h3v11H4zM9 2.5h3v11H9z");
+const heatPct = (n, max) => n ? Math.round(16 + 84 * Math.sqrt(n / max)) : 0;
+const heat = (n, max) => n ? `color-mix(in oklab, var(--moss-deep) ${heatPct(n, max)}%, var(--paper))` : "color-mix(in oklab, var(--moss) 6%, var(--paper))";
 
 const tip = $("tip");
 function showTip(x, y, lines) { tip.replaceChildren(...lines.map((l, i) => i === 0 ? el("b", { text: l }) : el("div", { text: l }))); tip.style.left = x + "px"; tip.style.top = y + "px"; tip.hidden = false; }
 function hideTip() { tip.hidden = true; }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000); }
 
 const player = $("player");
 function playBtn(path, label, cls = "play") {
@@ -487,16 +532,21 @@ player.addEventListener("pause", () => { if (S.playing) { S.playing.classList.re
 player.addEventListener("ended", () => player.dispatchEvent(new Event("pause")));
 
 // ======================================================================== indlæsning
+const DET = "id,source,detected_at,scientific_name,common_name_da,confidence,details";
 async function loadSpecies() { S.species = new Map((await q("species?select=*")).map(r => [r.scientific_name, r])); }
 async function loadToday() {
   const day = today(), since = zonedMidnight(day).toISOString();
   const [dets, clips] = await Promise.all([
-    qAll(`detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&hidden=eq.false&detected_at=gte.${encodeURIComponent(since)}&order=detected_at.desc`),
+    qAll(`detections?select=${DET}&hidden=eq.false&detected_at=gte.${encodeURIComponent(since)}&order=detected_at.desc`),
     q(`daily_clips?select=*&day=eq.${day}`),
   ]);
-  S.today = dets.filter(visibleSp); S.clipsToday = new Map(clips.map(c => [c.scientific_name, c]));
+  S.today = dets.filter(visibleSp);
+  S.clipsToday = new Map(clips.map(c => [c.scientific_name, c]));
 }
-async function loadLatestAny() { return S.today.length ? S.today : (await q("detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&hidden=eq.false&order=detected_at.desc&limit=40")).filter(visibleSp); }
+async function loadFeed() {
+  S.feedList = S.today.length >= 12 ? S.today.slice(0, 12)
+    : (await q(`detections?select=${DET}&hidden=eq.false&source=eq.birdnet&order=detected_at.desc&limit=30`)).filter(visibleSp).slice(0, 12);
+}
 async function loadPatterns() {
   const t = today(), d365 = addDays(t, -365), since30 = zonedMidnight(addDays(t, -30)).toISOString();
   const [dailyAll, hourly, weather, sun, bats] = await Promise.all([
@@ -504,13 +554,14 @@ async function loadPatterns() {
     qAll(`hourly_species_counts?select=hour,scientific_name,n_detections&hour=gte.${encodeURIComponent(since30)}`),
     qAll(`weather_hourly?select=hour,temperature_c,wind_ms,weather_desc&hour=gte.${encodeURIComponent(zonedMidnight(d365).toISOString())}&order=hour`),
     q(`daily_sun?select=day,sunrise,sunset&day=gte.${d365}&order=day`),
-    q(`detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&source=eq.batdetect2&hidden=eq.false&order=detected_at.desc&limit=20`),
+    q(`detections?select=${DET}&source=eq.batdetect2&hidden=eq.false&order=detected_at.desc&limit=12`),
   ]);
   Object.assign(S, { dailyAll, daily: dailyAll.filter(r => r.day >= d365), hourly, weather, sun, bats: bats.filter(visibleSp) });
+  S.cal.clear();
 }
 async function loadStatus() { const [st] = await q("station_status?select=*&limit=1"); S.status = st || null; }
 
-// ======================================================================== status i topbjælken
+// ======================================================================== status
 const WX_DA = { clearsky: "Klart", clear: "Klart", fair: "Let skyet", partlycloudy: "Delvis skyet", cloudy: "Overskyet", fog: "Tåge",
   lightrain: "Let regn", rain: "Regn", heavyrain: "Kraftig regn", lightrainshowers: "Lette byger", rainshowers: "Regnbyger",
   heavyrainshowers: "Kraftige byger", lightsnow: "Let sne", snow: "Sne", heavysnow: "Kraftig sne", sleet: "Slud", lightsleet: "Let slud",
@@ -536,7 +587,7 @@ function speciesCounts(period) {
     for (const d of S.today) { const o = m.get(d.scientific_name) || { n: 0, last: 0 }; o.n++; o.last = Math.max(o.last, Date.parse(d.detected_at)); m.set(d.scientific_name, o); }
   } else {
     const from = addDays(today(), -(period - 1));
-    for (const r of S.daily) if (r.day >= from) { const o = m.get(r.scientific_name) || { n: 0, days: 0 }; o.n += r.n_detections; o.days++; m.set(r.scientific_name, o); }
+    for (const r of S.daily) if (r.day >= from && !spOf(r.scientific_name).hidden) { const o = m.get(r.scientific_name) || { n: 0, days: 0 }; o.n += r.n_detections; o.days++; m.set(r.scientific_name, o); }
   }
   return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
 }
@@ -547,31 +598,23 @@ function tileSize(i, n) {
   return "";
 }
 function renderCollage() {
-  const box = $("collage");
-  const period = S.period;
+  const box = $("collage"), period = S.period;
   $("nav-period-label").textContent = period === 1 ? "I dag" : `Seneste ${period} dage`;
   document.querySelectorAll("[data-period]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.period === period)));
   let list = speciesCounts(period).map(([sci, o]) => ({ sci, o, past: false }));
-  // "I dag": fyld collagen op med arter fra de seneste 30 dage, nedtonet, så forsiden aldrig står tom
-  if (period === 1) {
+  if (period === 1) {   // fyld op med arter fra 30 dage, nedtonet, så forsiden aldrig står tom
     const seen = new Set(list.map(x => x.sci));
-    const recent = speciesCounts(30).filter(([sci]) => !seen.has(sci)).map(([sci, o]) => ({ sci, o, past: true }));
-    list = list.concat(recent.slice(0, Math.max(0, 18 - list.length)));
+    list = list.concat(speciesCounts(30).filter(([sci]) => !seen.has(sci)).map(([sci, o]) => ({ sci, o, past: true })).slice(0, Math.max(0, 18 - list.length)));
   }
-  if (!list.length) {
-    box.replaceChildren(el("div", { class: "empty", style: "grid-column:1/-1;align-self:center;text-align:center", text: "Stille ved Kallekullen indtil videre. Fuglene vågner typisk omkring solopgang." }));
-    return;
-  }
+  if (!list.length) { box.replaceChildren(el("div", { class: "empty", style: "grid-column:1/-1;text-align:center", text: "Stille ved Kallekullen indtil videre. Fuglene vågner typisk omkring solopgang." })); return; }
   const nNow = list.filter(x => !x.past).length;
   box.replaceChildren(...list.map(({ sci, o, past }, i) => {
-    const sp = S.species.get(sci) || {};
+    const sp = spOf(sci);
     const img = sp.image_path ? el("img", { src: media(sp.image_path), alt: "", loading: i < 8 ? "eager" : "lazy", decoding: "async" })
               : sp.latest_spectrogram_path ? el("img", { src: media(sp.latest_spectrogram_path), alt: "" }) : el("div", { class: "noimg", text: nameOf(sci)[0] || "?" });
-    let meta;
-    if (past) meta = sp.last_seen ? `senest ${dtFmt.format(new Date(sp.last_seen))}` : "";
-    else meta = period === 1 ? `${o.n} fund · senest ${tFmt.format(new Date(o.last))}` : `${o.n} fund · ${o.days} dag${o.days === 1 ? "" : "e"}`;
-    const size = past ? "" : tileSize(i, Math.max(nNow, period === 1 ? 3 : nNow));
-    const t = el("button", { class: "tile" + size + (past ? " past" : ""), type: "button", "aria-label": `${nameOf(sci)}, ${meta}` }, img,
+    const meta = past ? (sp.last_seen ? `senest ${dtFmt.format(new Date(sp.last_seen))}` : "")
+               : period === 1 ? `${o.n} fund · senest ${tFmt.format(new Date(o.last))}` : `${o.n} fund · ${o.days} dag${o.days === 1 ? "" : "e"}`;
+    const t = el("button", { class: "tile" + (past ? " past" : tileSize(i, Math.max(nNow, period === 1 ? 3 : nNow))), type: "button", "aria-label": `${nameOf(sci)}, ${meta}` }, img,
       sp.group_name === "flagermus" ? el("span", { class: "tag", text: "Flagermus" }) : (!past && period === 1 ? el("span", { class: "tag", text: "Hørt i dag" }) : null),
       el("span", { class: "cap" }, el("span", { class: "nm", text: nameOf(sci) }), el("span", { class: "mt", text: meta })));
     const clip = (!past && period === 1 && S.clipsToday.get(sci)?.clip_path) || sp.latest_clip_path;
@@ -583,83 +626,92 @@ function renderCollage() {
 
 // ======================================================================== oversigt
 function renderStats() {
-  const st = statusInfo();
-  const w = S.weather[S.weather.length - 1];
-  const s = S.sun.find(x => x.day === today());
-  const spToday = new Set(S.today.map(d => d.scientific_name)).size;
+  const st = statusInfo(), w = S.weather[S.weather.length - 1], s = S.sun.find(x => x.day === today());
+  const spToday = new Set(S.today.map(d => d.scientific_name));
+  const newToday = [...spToday].filter(sci => { const f = spOf(sci).first_seen; return f && localDay(new Date(f)) === today(); }).length;
   const items = [
-    [`${spToday} arter`, `${S.today.length} fund i dag`],
+    [`${spToday.size} arter`, `${S.today.length} fund i dag${newToday ? ` · ${newToday} ${newToday === 1 ? "ny art" : "nye arter"}` : ""}`],
     [w ? `${dec(w.temperature_c)} °C` : "–", w ? `${wxText(w.weather_desc)} · vind ${dec(w.wind_ms)} m/s` : "Intet vejr endnu"],
     [s && s.sunrise ? `${tFmt.format(new Date(s.sunrise))} – ${tFmt.format(new Date(s.sunset))}` : "–", "Sol op og sol ned"],
     [st.txt, S.status ? `Pi ${S.status.cpu_temp_c != null ? Math.round(S.status.cpu_temp_c) + " °C" : ""} · ${S.status.disk_free_gb ?? "?"} GB fri · ${ago(Date.now() - Date.parse(S.status.reported_at))}` : ""],
   ];
   $("stats").replaceChildren(...items.map(([b, s2], i) => el("div", { class: "stat" },
-    i === 3 ? el("b", { style: "display:flex;gap:10px;align-items:center" }, el("span", { class: "dot " + st.cls }), el("span", { text: b })) : el("b", { text: b }),
-    el("span", { text: s2 }))));
+    el("b", {}, i === 3 ? el("span", { class: "dot " + st.cls }) : null, el("span", { text: b })), el("span", { text: s2 }))));
   $("over-sub").textContent = `Hvad lyttestationen har hørt siden midnat, ${dlFmt.format(new Date())}.`;
 }
-function renderHeat() {
-  const box = $("heat");
-  const rows = new Map();
+function renderDaily() {
+  const box = $("daytbl"), rows = new Map();
   for (const d of S.today) {
-    const t = new Date(d.detected_at), r = rows.get(d.scientific_name) || { first: Infinity, h: new Array(24).fill(0) };
-    r.h[localHour(t)]++; r.first = Math.min(r.first, t.getTime()); rows.set(d.scientific_name, r);
+    const t = new Date(d.detected_at), r = rows.get(d.scientific_name) || { first: Infinity, n: 0, h: new Array(24).fill(0) };
+    r.h[localHour(t)]++; r.n++; r.first = Math.min(r.first, t.getTime()); rows.set(d.scientific_name, r);
   }
-  const ordered = [...rows.entries()].sort((a, b) => a[1].first - b[1].first);
+  const ordered = [...rows.entries()].sort(S.dsort === "count" ? (a, b) => b[1].n - a[1].n : (a, b) => a[1].first - b[1].first);
   const max = Math.max(1, ...ordered.flatMap(([, r]) => r.h));
-  const kids = [el("div")];
-  for (let h = 0; h < 24; h++) kids.push(el("div", { class: "hr", text: h % 3 === 0 ? String(h).padStart(2, "0") : "" }));
+  const kids = [el("div", { class: "hd", style: "text-align:left", text: "Art" })];
+  for (let h = 0; h < 24; h++) kids.push(el("div", { class: "hd", text: hh(h) }));
+  kids.push(el("div", { class: "hd tot", text: "I alt" }));
   if (!ordered.length) {
-    box.replaceChildren(...kids, el("div", { class: "empty", style: "grid-column:1/-1;margin-top:8px", text: "Kortet fyldes ud, efterhånden som dagens fund kommer ind." }));
-    $("heat-tbl").replaceChildren(); return;
+    box.replaceChildren(...kids, el("div", { class: "empty", style: "grid-column:1/-1;margin-top:8px", text: "Tabellen fyldes ud, efterhånden som dagens fund kommer ind." }));
+    $("day-tbl").replaceChildren(); return;
   }
   for (const [sci, r] of ordered) {
-    kids.push(el("div", { class: "lab", text: nameOf(sci), title: nameOf(sci), onclick: () => openSpecies(sci) }));
+    kids.push(el("button", { class: "spc", type: "button", onclick: () => openSpecies(sci) }, thumb(sci), el("span", { text: nameOf(sci) })));
     r.h.forEach((n, h) => {
-      const c = el("div", { class: "cell" });
-      c.style.background = n ? `color-mix(in oklab, var(--moss-deep) ${Math.round(20 + 80 * Math.sqrt(n / max))}%, var(--paper))` : "color-mix(in oklab, var(--moss) 7%, var(--paper))";
-      c.addEventListener("pointerenter", () => { const b = c.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top, [nameOf(sci), `kl. ${String(h).padStart(2, "0")}–${String(h + 1).padStart(2, "0")}`, `${n} fund`]); });
+      const c = el("div", { class: "cell c" + (heatPct(n, max) > 56 ? " dark" : ""), text: n || "" });
+      c.style.background = heat(n, max);
+      c.addEventListener("pointerenter", () => { const b = c.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top, [nameOf(sci), `kl. ${hh(h)}–${hh(h + 1)}`, `${n} fund`]); });
       c.addEventListener("pointerleave", hideTip);
       kids.push(c);
     });
+    kids.push(el("div", { class: "tot", text: r.n }));
   }
   box.replaceChildren(...kids);
   const s = S.sun.find(x => x.day === today());
   if (s && s.sunrise && s.sunset) requestAnimationFrame(() => {
-    const first = box.querySelector(".cell"); if (!first || !box.clientWidth) return;
-    const gx = first.offsetLeft, gw = box.scrollWidth - gx;
+    const cells = box.querySelectorAll(".cell");
+    if (cells.length < 24 || !box.clientWidth) return;
+    const gx = cells[0].offsetLeft, gw = cells[23].offsetLeft + cells[23].offsetWidth - gx;
     for (const [iso, txt] of [[s.sunrise, "sol op"], [s.sunset, "sol ned"]]) {
       const line = el("div", { class: "sunline" }); line.style.left = gx + gw * localMin(new Date(iso)) / 1440 + "px";
       line.append(el("span", { class: "sunlab", text: `${txt} ${tFmt.format(new Date(iso))}` })); box.append(line);
     }
   });
-  const tbl = el("table", {}, el("tr", {}, el("th", { text: "Art" }), ...Array.from({ length: 24 }, (_, h) => el("th", { text: String(h).padStart(2, "0") }))));
-  for (const [sci, r] of ordered) tbl.append(el("tr", {}, el("td", { text: nameOf(sci) }), ...r.h.map(n => el("td", { class: "n", text: n || "" }))));
-  $("heat-tbl").replaceChildren(tbl);
+  const tbl = el("table", {}, el("tr", {}, el("th", { text: "Art" }), ...Array.from({ length: 24 }, (_, h) => el("th", { text: hh(h) })), el("th", { text: "I alt" })));
+  for (const [sci, r] of ordered) tbl.append(el("tr", {}, el("td", { text: nameOf(sci) }), ...r.h.map(n => el("td", { class: "n", text: n || "" })), el("td", { class: "n", text: r.n })));
+  $("day-tbl").replaceChildren(tbl);
 }
-function feedRow(d) {
-  const sp = S.species.get(d.scientific_name) || {};
-  const t = new Date(d.detected_at), isToday = localDay(t) === today();
-  const clip = (isToday && S.clipsToday.get(d.scientific_name)?.clip_path) || sp.latest_clip_path;
+function detCard(d) {
+  const sci = d.scientific_name, sp = spOf(sci), t = new Date(d.detected_at), isToday = localDay(t) === today();
+  const dclip = isToday ? S.clipsToday.get(sci) : null;
+  const clip = dclip?.clip_path || sp.latest_clip_path, spec = dclip?.spectrogram_path || sp.latest_spectrogram_path;
   const det = d.details || {};
-  const extra = d.source === "batdetect2" ? ` · ${det.n_calls ?? "?"} kald${det.species_uncertain ? " · art usikker" : ""}` : "";
-  return el("div", { class: "row" },
-    sp.image_path ? el("img", { src: media(sp.image_path), alt: "", loading: "lazy" }) : (sp.latest_spectrogram_path ? el("img", { src: media(sp.latest_spectrogram_path), alt: "", loading: "lazy" }) : el("div", { class: "ph" })),
-    el("div", { class: "who", onclick: () => openSpecies(d.scientific_name) }, el("b", { text: nameOf(d.scientific_name) }), el("span", { text: `${isToday ? tFmt.format(t) : dtFmt.format(t)}${extra}` })),
-    el("span", { class: "conf" + (d.confidence < 0.75 ? " low" : ""), title: "Sikkerhed", text: pct(d.confidence) }),
-    clip ? playBtn(clip, nameOf(d.scientific_name), "play static") : el("span"),
-    isAdmin() ? hideBtn("Skjul", () => setDetHidden(d.id, true)) : null);
+  const when = isToday ? "i dag " + tFmt.format(t) : dtFmt.format(t);
+  const sub = `${when}${d.source === "batdetect2" ? ` · ${det.n_calls ?? "?"} kald${det.species_uncertain ? " · art usikker" : ""}` : ""}`;
+  const tr = el("div", { class: "tr", title: "Sikkerhed" }), bar = el("i"); bar.style.width = Math.round(d.confidence * 100) + "%"; tr.append(bar);
+  return el("article", { class: "dc" }, specBox(spec),
+    el("div", { class: "in" },
+      el("div", { class: "top" }, el("span", { onclick: () => openSpecies(sci) }, thumb(sci, "th")),
+        el("div", { class: "who", onclick: () => openSpecies(sci) }, el("b", { text: nameOf(sci) }), el("span", { text: sub })),
+        clip ? playBtn(clip, nameOf(sci), "play static") : null),
+      el("div", { class: "cbar" + (d.confidence < 0.75 ? " low" : "") }, tr, el("span", { text: pct(d.confidence) }),
+        hideBtn("Skjul", () => setDetHidden(d.id, true, `${nameOf(sci)} ${when}`)))));
 }
-function renderFeed(list) {
-  $("feed").replaceChildren(...(list.length ? list.slice(0, 25).map(feedRow) : [el("div", { class: "empty", text: "Ingen fund endnu." })]));
-  $("bats").replaceChildren(...(S.bats.length ? S.bats.slice(0, 8).map(feedRow)
-    : [el("div", { class: "empty", text: "Ingen flagermus endnu. De går i dvale fra omkring november til marts, så de første kald kommer typisk i april." })]));
+function renderFeed() {
+  $("feed").replaceChildren(...(S.feedList.length ? S.feedList.map(detCard) : [el("div", { class: "empty", text: "Ingen fund endnu." })]));
+  $("bats").replaceChildren(...(S.bats.length ? S.bats.slice(0, 6).map(detCard)
+    : [el("div", { class: "empty", style: "grid-column:1/-1", text: "Ingen flagermus endnu. De går i dvale fra omkring november til marts, så de første kald kommer typisk i april." })]));
 }
 
-// ======================================================================== diagrammer
+// ======================================================================== diagrammer: fælles
 function niceStep(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= v) return k * p; return 10 * p; }
-const niceMax = niceStep;
-function hourHist(sci) { const h = new Array(24).fill(0); for (const r of S.hourly) if (!sci || r.scientific_name === sci) h[localHour(new Date(r.hour))] += r.n_detections; return h; }
+const widthOf = (svg, fb) => Math.round(svg.clientWidth || svg.parentNode.clientWidth || fb);
+function rangeDays() {
+  const t = today(), firstData = S.dailyAll.reduce((a, r) => r.day < a ? r.day : a, t);
+  const want = addDays(t, -(S.range - 1)), start = firstData > want ? firstData : want;
+  const days = []; for (let d = start; d <= t; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+function hourHist(sci) { const h = new Array(24).fill(0); for (const r of S.hourly) if (!spOf(r.scientific_name).hidden && (!sci || r.scientific_name === sci)) h[localHour(new Date(r.hour))] += r.n_detections; return h; }
 function avgSun(days = 30) {
   const from = addDays(today(), -days), xs = S.sun.filter(s => s.day >= from && s.sunrise && s.sunset);
   if (!xs.length) return null;
@@ -668,8 +720,7 @@ function avgSun(days = 30) {
 }
 function drawRhythm(svg, hist, H = 240) {
   svg.replaceChildren();
-  const W = Math.round(svg.clientWidth || svg.parentNode.clientWidth || 520);
-  if (!W) return;
+  const W = widthOf(svg, 520); if (!W) return;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const m = { l: 36, r: 8, t: 10, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const max = Math.max(4, ...hist), step = niceStep(max / 4), top = step * Math.ceil(max / step);
@@ -680,45 +731,36 @@ function drawRhythm(svg, hist, H = 240) {
     svg.append(sv("rect", { class: "nightband", x: m.l + iw * sun.set / 1440, y: m.t, width: iw * (1 - sun.set / 1440), height: ih, rx: 6 }));
   }
   for (let v = 0; v <= top + 1e-9; v += step) { svg.append(sv("line", { class: "grid", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) })); svg.append(sv("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, +v.toFixed(1))); }
-  for (let h = 0; h <= 24; h += (W < 420 ? 6 : 3)) svg.append(sv("text", { x: x(h), y: H - 6, "text-anchor": "middle" }, String(h).padStart(2, "0")));
+  for (let h = 0; h <= 24; h += (W < 420 ? 6 : 3)) svg.append(sv("text", { x: x(h), y: H - 6, "text-anchor": "middle" }, hh(h)));
   const bw = iw / 24 - 3;
   hist.forEach((v, h) => {
-    if (v > 0) { const t0 = y(v), hh = m.t + ih - t0, r = Math.min(4, bw / 2, hh);
+    if (v > 0) { const t0 = y(v), r = Math.min(4, bw / 2, m.t + ih - t0);
       svg.append(sv("path", { class: "bar", d: `M${x(h) + 1.5},${m.t + ih}V${t0 + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${m.t + ih}z` })); }
     const hit = sv("rect", { x: x(h), y: m.t, width: iw / 24, height: ih, fill: "transparent" });
-    hit.addEventListener("pointerenter", () => { const b = hit.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top + 8, [`kl. ${String(h).padStart(2, "0")}–${String(h + 1).padStart(2, "0")}`, `${v} fund`]); });
+    hit.addEventListener("pointerenter", () => { const b = hit.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top + 8, [`kl. ${hh(h)}–${hh(h + 1)}`, `${v} fund`]); });
     hit.addEventListener("pointerleave", hideTip);
     svg.append(hit);
   });
   if (!hist.some(Boolean)) svg.append(sv("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, "Ingen fund de seneste 30 dage"));
 }
-function renderRhythm() {
-  const sel = $("rhythm-sel"), keep = sel.value, tot = new Map();
-  for (const r of S.hourly) tot.set(r.scientific_name, (tot.get(r.scientific_name) || 0) + r.n_detections);
-  sel.replaceChildren(el("option", { value: "", text: "Alle arter" }), ...[...tot.entries()].sort((a, b) => b[1] - a[1]).map(([sci, n]) => el("option", { value: sci, text: `${nameOf(sci)} (${n})` })));
-  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
-  drawRhythm($("rhythm"), hourHist(sel.value || null));
-  $("rhythm-k").textContent = `${sel.value ? nameOf(sel.value) : "Alle arter"} · fund pr. time på døgnet`;
-}
-function lineChart(svg, days, vals, { H = 200, area = true, unit = "", fmt = v => v, cls = "ln", pt = "pt" } = {}) {
+function lineChart(svg, days, vals, { H = 200, area = true, unit = "", fmt = v => v, cls = "ln", pt = "pt", stepped = false } = {}) {
   svg.replaceChildren();
-  const W = Math.round(svg.clientWidth || svg.parentNode.clientWidth || 1000);
-  if (!W) return;
+  const W = widthOf(svg, 1000); if (!W) return;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const m = { l: 40, r: 12, t: 10, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const present = vals.filter(v => v != null);
   if (!present.length) { svg.append(sv("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, "Ingen data i perioden endnu")); return; }
   let lo, hi, step;
   if (unit === "°C") { const mn = Math.min(...present), mx = Math.max(...present); step = niceStep(Math.max(1, (mx - mn) / 4)); lo = Math.floor(mn / step) * step; hi = Math.ceil(mx / step) * step; if (hi - lo < 2 * step) { lo -= step; hi += step; } }
-  else { lo = 0; hi = niceMax(Math.max(4, ...present)); step = hi / 4; }
+  else { lo = 0; const mx = Math.max(4, ...present); step = niceStep(mx / 4); hi = step * Math.ceil(mx / step); }
   const n = days.length, x = i => m.l + (n === 1 ? iw / 2 : iw * i / (n - 1)), y = v => m.t + ih - ih * (v - lo) / (hi - lo);
   for (let v = lo; v <= hi + 1e-9; v += step) { svg.append(sv("line", { class: "grid", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) })); svg.append(sv("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, fmt(+v.toFixed(1)))); }
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(W / 110))));
   days.forEach((d, i) => { if (i % every === 0 || i === n - 1) svg.append(sv("text", { x: x(i), y: H - 6, "text-anchor": i === n - 1 && n > 1 ? "end" : "middle" }, fmtDay(d))); });
   let dPath = "", aPath = "", seg = [];
-  const P = ([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`;
-  const flush = () => { if (!seg.length) return; dPath += "M" + seg.map(P).join("L");
-    if (area && seg.length > 1) aPath += `M${x(seg[0][0])},${y(lo)}L${seg.map(P).join("L")}L${x(seg[seg.length - 1][0])},${y(lo)}Z`; seg = []; };
+  const pts = s => s.map(([i, v], k) => k === 0 ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : stepped ? `H${x(i).toFixed(1)}V${y(v).toFixed(1)}` : `L${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const flush = () => { if (!seg.length) return; dPath += "M" + pts(seg);
+    if (area && seg.length > 1) aPath += `M${x(seg[0][0])},${y(lo)}L${pts(seg)}L${x(seg[seg.length - 1][0])},${y(lo)}Z`; seg = []; };
   vals.forEach((v, i) => { if (v == null) flush(); else seg.push([i, v]); }); flush();
   if (aPath) svg.append(sv("path", { class: "area", d: aPath }));
   svg.append(sv("path", { class: cls, d: dPath }));
@@ -736,24 +778,125 @@ function lineChart(svg, days, vals, { H = 200, area = true, unit = "", fmt = v =
   ov.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
   svg.append(ov);
 }
-function renderTrends() {
-  const t = today(), firstData = S.daily.reduce((a, r) => r.day < a ? r.day : a, t);
-  const want = addDays(t, -(S.range - 1)), start = firstData > want ? firstData : want;
-  const days = []; for (let d = start; d <= t; d = addDays(d, 1)) days.push(d);
+
+// ======================================================================== mønstre
+const firstDays = () => { const f = new Map(); for (const r of S.dailyAll) if (!spOf(r.scientific_name).hidden && (!f.has(r.scientific_name) || r.day < f.get(r.scientific_name))) f.set(r.scientific_name, r.day); return f; };
+function inRange(r, start) { return r.day >= start && !spOf(r.scientific_name).hidden && (!S.pat || r.scientific_name === S.pat); }
+function renderPatSelect() {
+  const sel = $("pat-sel"), tot = new Map();
+  for (const r of S.dailyAll) if (!spOf(r.scientific_name).hidden) tot.set(r.scientific_name, (tot.get(r.scientific_name) || 0) + r.n_detections);
+  sel.replaceChildren(el("option", { value: "", text: "Alle arter" }), ...[...tot.entries()].sort((a, b) => b[1] - a[1]).map(([sci, n]) => el("option", { value: sci, text: `${nameOf(sci)} (${n})` })));
+  if ([...sel.options].some(o => o.value === S.pat)) sel.value = S.pat; else { S.pat = ""; sel.value = ""; }
+}
+function renderPatStats(days) {
+  const start = days[0], rows = S.dailyAll.filter(r => inRange(r, start));
+  const tot = rows.reduce((a, r) => a + r.n_detections, 0);
+  const perSp = new Map(); for (const r of rows) perSp.set(r.scientific_name, (perSp.get(r.scientific_name) || 0) + r.n_detections);
+  const top = [...perSp.entries()].sort((a, b) => b[1] - a[1])[0];
+  const fd = firstDays(), newIn = [...fd.values()].filter(d => d >= start).length;
+  const activeDays = new Set(rows.map(r => r.day)).size;
+  const items = S.pat
+    ? [[`${tot} fund`, `${nameOf(S.pat)} i perioden`], [`${activeDays} ${activeDays === 1 ? "dag" : "dage"}`, "med mindst ét fund"], [fd.get(S.pat) ? fmtDay(fd.get(S.pat)) : "–", "første gang hørt"], [`${days.length} dage`, "i perioden"]]
+    : [[`${perSp.size} arter`, "hørt i perioden"], [`${tot} fund`, `fordelt på ${activeDays} ${activeDays === 1 ? "dag" : "dage"}`], [top ? nameOf(top[0]) : "–", top ? `mest aktive art · ${top[1]} fund` : "mest aktive art"], [`${newIn} nye`, "arter hørt første gang i perioden"]];
+  $("pstats").replaceChildren(...items.map(([b, s]) => el("div", { class: "stat" }, el("b", { text: b }), el("span", { text: s }))));
+}
+function renderAccum(days) {
+  const fd = firstDays(), firsts = [...fd.values()].sort();
+  let k = 0; const vals = days.map(d => { while (k < firsts.length && firsts[k] <= d) k++; return k; });
+  lineChart($("acc"), days, vals, { H: 240, stepped: true });
+  $("acc-k").textContent = `${fd.size} arter siden start`;
+}
+function renderTops(days) {
+  const start = days[0], per = new Map();
+  for (const r of S.dailyAll) if (r.day >= start && !spOf(r.scientific_name).hidden) per.set(r.scientific_name, (per.get(r.scientific_name) || 0) + r.n_detections);
+  const list = [...per.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12), max = Math.max(1, ...list.map(x => x[1]));
+  $("top-k").textContent = per.size > 12 ? `12 af ${per.size} arter` : `${per.size} arter`;
+  if (!list.length) { $("tops").replaceChildren(el("div", { class: "empty", text: "Ingen fund i perioden endnu." })); return; }
+  $("tops").replaceChildren(...list.map(([sci, n]) => {
+    const tr = el("span", { class: "tr" }), bar = el("i"); bar.style.width = Math.max(2, 100 * n / max) + "%"; tr.append(bar);
+    const b = el("button", { class: "topr", type: "button", "aria-label": `${nameOf(sci)}: ${n} fund` }, thumb(sci), el("span", { class: "n", text: nameOf(sci) }), tr, el("b", { text: n }));
+    if (S.pat && sci !== S.pat) b.style.opacity = ".45";
+    b.addEventListener("click", () => openSpecies(sci));
+    return b;
+  }));
+}
+async function calData(days) {
+  const key = `${S.pat}|${days[0]}`;
+  if (S.cal.has(key)) return S.cal.get(key);
+  const sinceIso = zonedMidnight(days[0]).toISOString(), since = encodeURIComponent(sinceIso);
+  let rows;
+  if (S.pat) rows = await qAll(`hourly_species_counts?select=hour,n_detections&scientific_name=eq.${encodeURIComponent(S.pat)}&hour=gte.${since}`);
+  else rows = await qAll(`hourly_species_counts?select=hour,scientific_name,n_detections&hour=gte.${since}`);
+  const m = new Map();
+  for (const r of rows) { if (r.scientific_name && spOf(r.scientific_name).hidden) continue; const t = new Date(r.hour), k = `${localDay(t)}|${localHour(t)}`; m.set(k, (m.get(k) || 0) + r.n_detections); }
+  S.cal.set(key, m);
+  return m;
+}
+async function renderCalendar(days) {
+  const svg = $("cal");
+  const m = await calData(days);
+  svg.replaceChildren();
+  const W = widthOf(svg, 1000); if (!W) return;
+  const H = W < 500 ? 300 : 340;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const mg = { l: 36, r: 8, t: 8, b: 24 }, iw = W - mg.l - mg.r, ih = H - mg.t - mg.b;
+  const n = days.length, cw = iw / n, chh = ih / 24, gap = cw > 4 ? 1 : 0;
+  const max = Math.max(1, ...m.values());
+  const x = i => mg.l + i * cw, y = h => mg.t + h * chh;
+  const g = sv("g");
+  days.forEach((d, i) => { for (let h = 0; h < 24; h++) { const v = m.get(`${d}|${h}`) || 0;
+    g.append(sv("rect", { x: (x(i) + gap / 2).toFixed(2), y: (y(h) + gap / 2).toFixed(2), width: Math.max(0.5, cw - gap).toFixed(2), height: Math.max(0.5, chh - gap).toFixed(2), rx: cw > 8 ? 2 : 0, style: `fill:${heat(v, max)}` })); } });
+  svg.append(g);
+  for (const h of [0, 6, 12, 18, 24]) svg.append(sv("text", { x: mg.l - 6, y: Math.min(y(h) + 4, mg.t + ih), "text-anchor": "end" }, hh(h)));
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(W / 110))));
+  days.forEach((d, i) => { if (i % every === 0 || i === n - 1) svg.append(sv("text", { x: x(i) + cw / 2, y: H - 6, "text-anchor": i === n - 1 && n > 1 ? "end" : "middle" }, fmtDay(d))); });
+  const sunBy = new Map(S.sun.map(s => [s.day, s]));
+  for (const key of ["sunrise", "sunset"]) {
+    let dpath = "", cnt = 0;
+    days.forEach((d, i) => { const s = sunBy.get(d); if (!s || !s[key]) return; const yy = mg.t + ih * localMin(new Date(s[key])) / 1440;
+      dpath += cnt ? `L${(x(i) + cw / 2).toFixed(1)},${yy.toFixed(1)}` : `M${x(i).toFixed(1)},${yy.toFixed(1)}L${(x(i) + cw / 2).toFixed(1)},${yy.toFixed(1)}`; cnt++;
+      if (i === n - 1) dpath += `L${(x(i) + cw).toFixed(1)},${yy.toFixed(1)}`; });
+    if (dpath) svg.append(sv("path", { class: "sun", d: dpath }));
+  }
+  const hl = sv("rect", { class: "hl", width: cw, height: chh, visibility: "hidden", rx: 2 });
+  svg.append(hl);
+  const ov = sv("rect", { x: mg.l, y: mg.t, width: iw, height: ih, fill: "transparent" });
+  ov.addEventListener("pointermove", e => {
+    const b = svg.getBoundingClientRect(), sx = (e.clientX - b.left) * W / b.width, sy = (e.clientY - b.top) * H / b.height;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((sx - mg.l) / cw))), h = Math.max(0, Math.min(23, Math.floor((sy - mg.t) / chh)));
+    hl.setAttribute("x", x(i)); hl.setAttribute("y", y(h)); hl.setAttribute("visibility", "visible");
+    const v = m.get(`${days[i]}|${h}`) || 0;
+    showTip(b.left + (x(i) + cw / 2) * b.width / W, b.top + y(h) * b.height / H, [fmtDay(days[i]), `kl. ${hh(h)}–${hh(h + 1)}`, `${v} fund${S.pat ? " af " + nameOf(S.pat) : ""}`]);
+  });
+  ov.addEventListener("pointerleave", () => { hideTip(); hl.setAttribute("visibility", "hidden"); });
+  svg.append(ov);
+  const total = [...m.values()].reduce((a, b) => a + b, 0);
+  $("cal-k").textContent = `${S.pat ? nameOf(S.pat) : "Alle arter"} · ${total} fund · travleste time ${max} fund`;
+}
+function renderSeason(days) {
   const rich = new Map(), cnt = new Map(), tsum = new Map();
-  for (const r of S.daily) { rich.set(r.day, (rich.get(r.day) || 0) + 1); cnt.set(r.day, (cnt.get(r.day) || 0) + r.n_detections); }
+  for (const r of S.dailyAll) if (inRange(r, days[0])) { rich.set(r.day, (rich.get(r.day) || 0) + 1); cnt.set(r.day, (cnt.get(r.day) || 0) + r.n_detections); }
   for (const w of S.weather) { if (w.temperature_c == null) continue; const d = localDay(new Date(w.hour)), o = tsum.get(d) || [0, 0]; o[0] += w.temperature_c; o[1]++; tsum.set(d, o); }
   const richV = days.map(d => rich.get(d) ?? 0), cntV = days.map(d => cnt.get(d) ?? 0), tmpV = days.map(d => tsum.has(d) ? tsum.get(d)[0] / tsum.get(d)[1] : null);
-  lineChart($("rich"), days, richV, { H: 200 });
+  $("rich-wrap").hidden = !!S.pat;
+  if (!S.pat) lineChart($("rich"), days, richV, { H: 200 });
   lineChart($("dets"), days, cntV, { H: 160 });
   lineChart($("tmp"), days, tmpV, { H: 160, area: false, unit: "°C", fmt: v => dec(v), cls: "ln2", pt: "pt2" });
-  $("rich-k").textContent = `${new Set(S.daily.filter(r => r.day >= start).map(r => r.scientific_name)).size} arter i perioden`;
-  $("det-k").textContent = `${cntV.reduce((a, b) => a + b, 0)} fund i alt`;
+  $("rich-k").textContent = `${new Set(S.dailyAll.filter(r => inRange(r, days[0])).map(r => r.scientific_name)).size} arter i perioden`;
+  $("det-k").textContent = `${cntV.reduce((a, b) => a + b, 0)} fund${S.pat ? " af " + nameOf(S.pat) : ""}`;
   const tv = tmpV.filter(v => v != null);
   $("tmp-k").textContent = tv.length ? `${dec(Math.min(...tv))} til ${dec(Math.max(...tv))} °C` : "";
   const tbl = el("table", {}, el("tr", {}, ...["Dag", "Arter", "Fund", "Temp. °C"].map(x => el("th", { text: x }))));
   for (let i = days.length - 1; i >= 0; i--) tbl.append(el("tr", {}, el("td", { text: fmtDay(days[i]) }), el("td", { class: "n", text: richV[i] }), el("td", { class: "n", text: cntV[i] }), el("td", { class: "n", text: tmpV[i] != null ? dec(tmpV[i]) : "" })));
   $("trend-tbl").replaceChildren(tbl);
+  drawRhythm($("rhythm"), hourHist(S.pat || null));
+  $("rhythm-k").textContent = S.pat ? nameOf(S.pat) : "Alle arter";
+}
+function renderPatterns() {
+  renderPatSelect();
+  const days = rangeDays();
+  renderPatStats(days); renderAccum(days); renderTops(days); renderSeason(days);
+  renderCalendar(days).catch(e => { $("cal-k").textContent = "Kunne ikke hente kalenderen"; console.warn(e); });
 }
 
 // ======================================================================== arter (arkiv)
@@ -763,22 +906,20 @@ function renderArchive() {
   let list = [...S.species.values()].filter(s => !s.hidden && (!S.group || s.group_name === S.group));
   const key = { recent: s => -(Date.parse(s.last_seen) || 0), count: s => -(tot.get(s.scientific_name) || 0), first: s => Date.parse(s.first_seen) || 0, name: null }[S.sort];
   list.sort(key ? (a, b) => key(a) - key(b) : (a, b) => nameOf(a.scientific_name).localeCompare(nameOf(b.scientific_name), "da"));
-  const firstEver = [...S.species.values()].map(s => Date.parse(s.first_seen)).filter(Boolean).sort((a, b) => a - b)[0];
-  const nVis = [...S.species.values()].filter(s => !s.hidden).length;
-  $("arter-sub").textContent = `${nVis} arter${firstEver ? ` siden ${dlFmt.format(new Date(firstEver))}` : ""}, hver med det seneste gemte klip og spektrogram.`;
+  const vis = [...S.species.values()].filter(s => !s.hidden);
+  const firstEver = vis.map(s => Date.parse(s.first_seen)).filter(Boolean).sort((a, b) => a - b)[0];
+  $("arter-sub").textContent = `${vis.length} arter${firstEver ? ` siden ${dlFmt.format(new Date(firstEver))}` : ""}, hver med det seneste gemte klip og spektrogram.`;
   if (!list.length) { $("archive").replaceChildren(el("div", { class: "empty", text: "Ingen arter i denne gruppe endnu." })); return; }
   $("archive").replaceChildren(...list.map(s => {
-    const sci = s.scientific_name;
+    const sci = s.scientific_name, n = tot.get(sci) || 0, dd = days.get(sci) || 0;
     const card = el("article", { class: "sp", tabindex: "0", role: "button", "aria-label": `${nameOf(sci)}, åbn detaljer` });
     card.append(el("div", { class: "ph" }, s.image_path ? el("img", { src: media(s.image_path), alt: "", loading: "lazy" }) : null,
-      s.group_name === "flagermus" ? el("span", { class: "tag", style: "position:absolute;top:10px;left:10px;font:500 11px var(--font-data);background:rgba(30,36,24,.55);color:#fbf8f0;padding:6px 8px;border-radius:999px", text: "FLAGERMUS" }) : null));
-    card.append(s.latest_spectrogram_path ? el("div", { class: "specbox" }, el("img", { src: media(s.latest_spectrogram_path), alt: `Spektrogram af ${nameOf(sci)}`, loading: "lazy" })) : el("div", { class: "spec none", text: "intet spektrogram endnu" }));
-    const top = el("div", { class: "top" }, el("div", {}, el("h3", { text: nameOf(sci) }), el("div", { class: "sci", text: sci })),
-      s.latest_clip_path ? playBtn(s.latest_clip_path, nameOf(sci), "play static") : null);
-    card.append(el("div", { class: "in" }, top, el("div", { class: "facts" },
-      el("span", { text: `${tot.get(sci) || 0} fund` }), el("span", { text: `${days.get(sci) || 0} ${(days.get(sci) || 0) === 1 ? "dag" : "dage"}` }),
-      el("span", { text: s.last_seen ? `senest ${dtFmt.format(new Date(s.last_seen))}` : "" }),
-      el("span", { text: s.first_seen ? `første ${dtFmt.format(new Date(s.first_seen))}` : "" }))));
+      s.group_name === "flagermus" ? el("span", { class: "tag", text: "Flagermus" }) : null));
+    card.append(specBox(s.latest_spectrogram_path));
+    card.append(el("div", { class: "in" },
+      el("div", { class: "top" }, el("div", {}, el("h3", { text: nameOf(sci) }), el("div", { class: "sci", text: sci })), s.latest_clip_path ? playBtn(s.latest_clip_path, nameOf(sci), "play static") : null),
+      el("div", { class: "facts" }, el("span", { text: `${n} fund` }), el("span", { text: `${dd} ${dd === 1 ? "dag" : "dage"}` }),
+        el("span", { text: s.last_seen ? `senest ${dtFmt.format(new Date(s.last_seen))}` : "" }), el("span", { text: s.first_seen ? `første ${dtFmt.format(new Date(s.first_seen))}` : "" }))));
     card.addEventListener("click", () => openSpecies(sci));
     card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSpecies(sci); } });
     return card;
@@ -793,15 +934,81 @@ function renderCredits() {
   }));
 }
 
+// ======================================================================== skjul usandsynlige fund (fælles adgangskode, hver gang)
+let pwResolve = null;
+function askPw(what, okLabel) {
+  $("pw-what").textContent = what; $("pw-ok").textContent = okLabel; $("pw-in").value = "";
+  $("pwdlg").showModal(); $("pw-in").focus();
+  return new Promise(res => { pwResolve = res; });
+}
+$("pw-cancel").addEventListener("click", () => $("pwdlg").close());
+$("pwdlg").addEventListener("close", () => { if (pwResolve) { pwResolve(null); pwResolve = null; } });
+$("pw-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const pw = $("pw-in").value; $("pw-in").value = "";
+  const r = pwResolve; pwResolve = null; $("pwdlg").close(); if (r) r(pw);
+});
+async function rpc(fn, args) {
+  const r = await fetch(`${CFG.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...HDR, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.message || `Kunne ikke gemme (${r.status})`); }
+}
+async function setDetHidden(id, hidden, label = "") {
+  const pw = await askPw(hidden ? `Skjul fundet${label ? " af " + label : ""}? Det tælles så ikke med nogen steder, men kan gendannes under Arter.` : `Gendan fundet${label ? " af " + label : ""}?`, hidden ? "Skjul fund" : "Gendan");
+  if (pw == null) return;
+  await rpc("set_detection_hidden", { p_id: id, p_hidden: hidden, p_password: pw });
+  toast(hidden ? "Fundet er skjult" : "Fundet er gendannet");
+  await refreshAll();
+}
+async function setSpeciesHidden(sci, hidden) {
+  const pw = await askPw(hidden ? `Skjul alle fund af ${nameOf(sci)}? Arten forsvinder fra collagen, graferne og arkivet, men kan gendannes under Arter.` : `Vis ${nameOf(sci)} igen?`, hidden ? "Skjul arten" : "Vis igen");
+  if (pw == null) return;
+  await rpc("set_species_hidden", { p_scientific_name: sci, p_hidden: hidden, p_password: pw });
+  toast(hidden ? `${nameOf(sci)} er skjult overalt` : `${nameOf(sci)} vises igen`);
+  if (hidden && $("dlg").open) $("dlg").close();
+  await refreshAll();
+}
+function hideBtn(label, action, cls = "mini") {
+  const b = el("button", { class: cls, type: "button", text: label });
+  b.addEventListener("click", async ev => { ev.stopPropagation(); b.disabled = true; try { await action(); } catch (e) { toast(e.message); } finally { b.disabled = false; } });
+  return b;
+}
+async function renderDlgAdmin(sci) {
+  const box = $("dlg-admin"), sp = spOf(sci);
+  box.replaceChildren(el("div", { class: "btnrow" }, sp.hidden ? hideBtn("Vis arten igen", () => setSpeciesHidden(sci, false), "btn ghost") : hideBtn("Skjul hele arten", () => setSpeciesHidden(sci, true), "btn ghost")),
+    el("div", { class: "credit", text: "Eller skjul enkelte fund:" }));
+  const list = el("div", { class: "hidelist", text: "Henter…" }); box.append(list);
+  try {
+    const rows = await q(`detections?select=id,detected_at,confidence,hidden&scientific_name=eq.${encodeURIComponent(sci)}&order=detected_at.desc&limit=40`);
+    list.replaceChildren(...rows.map(r => el("div", { class: "hrow" + (r.hidden ? " is-hidden" : "") },
+      el("div", { class: "w" }, el("b", { text: dtFmt.format(new Date(r.detected_at)) }), el("span", { text: r.hidden ? "skjult" : "vises" })),
+      el("span", { class: "conf" + (r.confidence < 0.75 ? " low" : ""), text: pct(r.confidence) }),
+      r.hidden ? hideBtn("Gendan", () => setDetHidden(r.id, false, nameOf(sci)), "mini restore") : hideBtn("Skjul", () => setDetHidden(r.id, true, nameOf(sci))))));
+  } catch (e) { list.textContent = "Kunne ikke hente fundene."; }
+}
+async function renderHiddenLists() {
+  const hs = [...S.species.values()].filter(s => s.hidden);
+  $("hidden-species").replaceChildren(...(hs.length ? hs.map(s => el("div", { class: "hrow", style: "grid-template-columns:minmax(0,1fr) auto" },
+    el("div", { class: "w" }, el("b", { text: `${nameOf(s.scientific_name)} · hele arten` }), el("span", { text: s.scientific_name })),
+    hideBtn("Vis igen", () => setSpeciesHidden(s.scientific_name, false), "mini restore"))) : [el("div", { class: "credit", text: "Ingen skjulte arter." })]));
+  try {
+    const rows = await q("detections?select=id,detected_at,scientific_name,confidence,hidden_at&hidden=eq.true&order=hidden_at.desc&limit=100");
+    $("hidden-list").replaceChildren(...(rows.length ? rows.map(r => el("div", { class: "hrow is-hidden" },
+      el("div", { class: "w" }, el("b", { text: nameOf(r.scientific_name) }), el("span", { text: `${dtFmt.format(new Date(r.detected_at))} · skjult ${r.hidden_at ? dtFmt.format(new Date(r.hidden_at)) : ""}` })),
+      el("span", { class: "conf", text: pct(r.confidence) }), hideBtn("Gendan", () => setDetHidden(r.id, false, nameOf(r.scientific_name)), "mini restore"))) : [el("div", { class: "credit", text: "Ingen skjulte fund." })]));
+  } catch (e) { $("hidden-list").textContent = "Kunne ikke hente skjulte fund."; }
+}
+$("hidden-details").addEventListener("toggle", () => { if ($("hidden-details").open) renderHiddenLists(); });
+$("dlg-more").addEventListener("toggle", () => { if ($("dlg-more").open && S.dlgSci) renderDlgAdmin(S.dlgSci); });
+
 // ======================================================================== art-dialog
 function openSpecies(sci) {
-  const sp = S.species.get(sci) || { scientific_name: sci };
-  const img = $("dlg-img");
+  S.dlgSci = sci;
+  const sp = spOf(sci), img = $("dlg-img");
   if (sp.image_path) { img.src = media(sp.image_path); img.alt = nameOf(sci); img.hidden = false; } else img.hidden = true;
   $("dlg-group").textContent = sp.group_name === "flagermus" ? "Flagermus" : "Fugl";
   $("dlg-name").textContent = nameOf(sci);
   $("dlg-sci").textContent = sci;
-  let n = 0, dset = new Set();
+  let n = 0; const dset = new Set();
   for (const r of S.dailyAll) if (r.scientific_name === sci) { n += r.n_detections; dset.add(r.day); }
   const facts = [["I dag", `${S.today.filter(d => d.scientific_name === sci).length} fund`], ["I alt", `${n} fund · ${dset.size} ${dset.size === 1 ? "dag" : "dage"}`],
     ["Første gang", sp.first_seen ? dtFmt.format(new Date(sp.first_seen)) : "–"], ["Senest", sp.last_seen ? dtFmt.format(new Date(sp.last_seen)) : "–"]];
@@ -811,112 +1018,26 @@ function openSpecies(sci) {
   if (cpath) {
     cbox.append(el("div", { style: "display:flex;gap:12px;align-items:center;margin-bottom:10px" }, playBtn(cpath, nameOf(sci), "play static"),
       el("span", { class: "credit", text: clip ? `Dagens bedste klip · ${pct(clip.confidence)} sikkerhed` : `Seneste klip${sp.latest_clip_detected_at ? " · " + dtFmt.format(new Date(sp.latest_clip_detected_at)) : ""}` })));
-    if (spath) cbox.append(el("div", { class: "specbox dlg-spec" }, el("img", { src: media(spath), alt: `Spektrogram af ${nameOf(sci)}`, loading: "lazy" })));
+    if (spath) { const b = specBox(spath); b.classList.add("dlg-spec"); cbox.append(b); }
   }
   const cr = $("dlg-credit"); cr.replaceChildren();
   if (sp.image_credit) { cr.append(`Foto: ${sp.image_credit} · ${sp.image_license || ""} · `);
     if (sp.image_source_url && /^https:\/\//.test(sp.image_source_url)) cr.append(el("a", { href: sp.image_source_url, target: "_blank", rel: "noopener", text: "Wikimedia Commons" })); }
+  $("dlg-more").open = false; $("dlg-admin").replaceChildren();
   $("dlg").showModal();
   requestAnimationFrame(() => drawRhythm($("dlg-rhythm"), hourHist(sci), 200));
-  renderDlgAdmin(sci);
 }
 $("dlg-close").addEventListener("click", () => $("dlg").close());
 $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
-
-// ======================================================================== oprydning: skjul usandsynlige fund (fælles adgangskode)
-// Adgangskoden tjekkes i databasen og gemmes aldrig i browseren; den skal skrives hver gang.
-S.edit = false;
-const isAdmin = () => S.edit;
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000); }
-let pwResolve = null;
-function askPw(what, okLabel) {
-  $("login-what").textContent = what; $("login-ok").textContent = okLabel; $("login-err").textContent = ""; $("login-pw").value = "";
-  $("login").showModal(); $("login-pw").focus();
-  return new Promise(res => { pwResolve = res; });
-}
-$("login-cancel").addEventListener("click", () => { $("login").close(); });
-$("login").addEventListener("close", () => { if (pwResolve) { pwResolve(null); pwResolve = null; } });
-$("login-form").addEventListener("submit", e => {
-  e.preventDefault();
-  const pw = $("login-pw").value; $("login-pw").value = "";
-  const r = pwResolve; pwResolve = null; $("login").close(); if (r) r(pw);
-});
-async function rpc(fn, args) {
-  const r = await fetch(`${CFG.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...HDR, "Content-Type": "application/json" }, body: JSON.stringify(args) });
-  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.message || `Kunne ikke gemme (${r.status})`); }
-}
-async function setDetHidden(id, hidden) {
-  const d = S.feedList?.find(x => x.id === id);
-  const pw = await askPw(hidden ? `Skjul fundet${d ? " af " + nameOf(d.scientific_name) + " kl. " + tFmt.format(new Date(d.detected_at)) : ""}? Det tælles så ikke med nogen steder.` : "Gendan fundet?", hidden ? "Skjul" : "Gendan");
-  if (pw == null) return;
-  await rpc("set_detection_hidden", { p_id: id, p_hidden: hidden, p_password: pw });
-  toast(hidden ? "Fundet er skjult" : "Fundet er gendannet");
-  await refreshAll();
-}
-async function setSpeciesHidden(sci, hidden) {
-  const pw = await askPw(hidden ? `Skjul alle fund af ${nameOf(sci)}? Arten forsvinder fra collagen, graferne og arkivet.` : `Vis ${nameOf(sci)} igen?`, hidden ? "Skjul arten" : "Vis igen");
-  if (pw == null) return;
-  await rpc("set_species_hidden", { p_scientific_name: sci, p_hidden: hidden, p_password: pw });
-  toast(hidden ? `${nameOf(sci)} er skjult overalt` : `${nameOf(sci)} vises igen`);
-  await refreshAll();
-}
-function hideBtn(label, action, cls = "adm") {
-  const b = el("button", { class: cls, type: "button", text: label });
-  b.addEventListener("click", async ev => {
-    ev.stopPropagation(); b.disabled = true;
-    try { await action(); } catch (e) { toast(e.message); } finally { b.disabled = false; }
-  });
-  return b;
-}
-async function renderDlgAdmin(sci) {
-  const box = $("dlg-admin");
-  box.hidden = !isAdmin(); box.replaceChildren();
-  if (!isAdmin()) return;
-  const sp = S.species.get(sci) || {};
-  box.append(el("div", { class: "section-head", style: "margin:0" }, el("div", {}, el("div", { class: "eyebrow", text: "Oprydning" }), el("h3", { text: "Fund af arten" })),
-    sp.hidden ? hideBtn("Vis arten igen", () => setSpeciesHidden(sci, false), "adm restore") : hideBtn("Skjul hele arten", () => setSpeciesHidden(sci, true))));
-  const list = el("div", { class: "feed", text: "Henter…" }); box.append(list);
-  try {
-    const rows = await q(`detections?select=id,detected_at,confidence,hidden&scientific_name=eq.${encodeURIComponent(sci)}&order=detected_at.desc&limit=40`);
-    list.replaceChildren(...rows.map(r => el("div", { class: "row" + (r.hidden ? " is-hidden" : ""), style: "grid-template-columns:minmax(0,1fr) auto auto" },
-      el("div", { class: "who" }, el("b", { text: dtFmt.format(new Date(r.detected_at)) }), el("span", { text: r.hidden ? "skjult" : "vises" })),
-      el("span", { class: "conf" + (r.confidence < 0.75 ? " low" : ""), text: pct(r.confidence) }),
-      r.hidden ? hideBtn("Gendan", () => setDetHidden(r.id, false), "adm restore") : hideBtn("Skjul", () => setDetHidden(r.id, true)))));
-  } catch (e) { list.textContent = "Kunne ikke hente fundene."; }
-}
-async function renderAdminPanel() {
-  $("admin-panel").hidden = !isAdmin();
-  if (!isAdmin()) return;
-  const hs = [...S.species.values()].filter(s => s.hidden);
-  $("hidden-species").replaceChildren(...(hs.length ? hs.map(s => el("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) auto" },
-    el("div", { class: "who" }, el("b", { text: `${nameOf(s.scientific_name)} · hele arten` }), el("span", { text: s.scientific_name })),
-    hideBtn("Vis igen", () => setSpeciesHidden(s.scientific_name, false), "adm restore"))) : [el("div", { class: "credit", text: "Ingen skjulte arter." })]));
-  try {
-    const rows = await q("detections?select=id,detected_at,scientific_name,confidence,hidden_at&hidden=eq.true&order=hidden_at.desc&limit=100");
-    $("hidden-list").replaceChildren(...(rows.length ? rows.map(r => el("div", { class: "row is-hidden", style: "grid-template-columns:minmax(0,1fr) auto auto" },
-      el("div", { class: "who" }, el("b", { text: nameOf(r.scientific_name) }), el("span", { text: `${dtFmt.format(new Date(r.detected_at))} · skjult ${r.hidden_at ? dtFmt.format(new Date(r.hidden_at)) : ""}` })),
-      el("span", { class: "conf", text: pct(r.confidence) }), hideBtn("Gendan", () => setDetHidden(r.id, false), "adm restore"))) : [el("div", { class: "credit", text: "Ingen skjulte fund." })]));
-  } catch (e) { $("hidden-list").textContent = "Kunne ikke hente skjulte fund."; }
-}
-function applyAdmin() {
-  document.body.classList.toggle("admin", isAdmin());
-  $("admin-btn").textContent = isAdmin() ? "Afslut oprydning" : "Ryd op i fund";
-  $("admin-who").textContent = isAdmin() ? "Oprydning er slået til. Hvert fund har nu en Skjul-knap, og du skal skrive adgangskoden for hver ændring." : "";
-  $("admin-who").className = "credit";
-  renderFeed(S.feedList || []);
-  renderAdminPanel();
-}
-$("admin-btn").addEventListener("click", () => { S.edit = !S.edit; applyAdmin(); if (S.edit) toast("Oprydning slået til"); });
-async function refreshAll() { await refreshLive(); await refreshPatterns(); if (isAdmin()) renderAdminPanel(); }
 
 // ======================================================================== visninger og topbjælke
 const VIEWS = ["forside", "oversigt", "moenstre", "arter"];
 function renderView() {
   const v = S.view;
-  if (v === "oversigt") { renderStats(); renderHeat(); }
-  if (v === "moenstre") { renderTrends(); renderRhythm(); }
-  if (v === "arter") { renderArchive(); renderCredits(); }
   if (v === "forside") renderCollage();
+  if (v === "oversigt") { renderStats(); renderDaily(); renderFeed(); }
+  if (v === "moenstre") renderPatterns();
+  if (v === "arter") { renderArchive(); renderCredits(); if ($("hidden-details").open) renderHiddenLists(); }
 }
 function go() {
   const v = location.hash.slice(1);
@@ -926,7 +1047,7 @@ function go() {
   document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.view === S.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   $("period-seg").hidden = S.view !== "forside";
   $("nav-period-label").hidden = S.view !== "forside";
-  if (S.view !== "forside") wake(true); else wake();
+  wake();
   window.scrollTo(0, 0);
   renderView();
 }
@@ -937,18 +1058,19 @@ if ("ResizeObserver" in window) new ResizeObserver(setNavH).observe(navEl); else
 setNavH();
 // topbjælken: skjult på forsiden, indtil man bevæger musen, rører skærmen eller bruger tastaturet
 let idleT = 0;
-function wake(stay = false) {
+function wake() {
   document.body.classList.remove("idle");
   clearTimeout(idleT);
-  if (!stay && S.view === "forside") idleT = setTimeout(() => { if (S.view === "forside" && !document.querySelector(".nav:hover, .nav :focus")) document.body.classList.add("idle"); }, 3000);
+  if (S.view === "forside") idleT = setTimeout(() => { if (S.view === "forside" && !document.querySelector(".nav:hover, .nav :focus")) document.body.classList.add("idle"); }, 3000);
 }
-for (const ev of ["pointermove", "pointerdown", "keydown", "focusin", "touchstart"]) window.addEventListener(ev, () => wake(S.view !== "forside"), { passive: true });
+for (const ev of ["pointermove", "pointerdown", "keydown", "focusin", "touchstart"]) window.addEventListener(ev, wake, { passive: true });
 
 for (const b of document.querySelectorAll("[data-period]")) b.addEventListener("click", () => { S.period = +b.dataset.period; renderCollage(); });
-for (const b of document.querySelectorAll("[data-range]")) b.addEventListener("click", () => { S.range = +b.dataset.range; document.querySelectorAll("[data-range]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderTrends(); });
+for (const b of document.querySelectorAll("[data-range]")) b.addEventListener("click", () => { S.range = +b.dataset.range; document.querySelectorAll("[data-range]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderPatterns(); });
 for (const b of document.querySelectorAll("[data-group]")) b.addEventListener("click", () => { S.group = b.dataset.group; document.querySelectorAll("[data-group]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderArchive(); });
+for (const b of document.querySelectorAll("[data-dsort]")) b.addEventListener("click", () => { S.dsort = b.dataset.dsort; document.querySelectorAll("[data-dsort]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderDaily(); });
 $("sort-sel").addEventListener("change", e => { S.sort = e.target.value; renderArchive(); });
-$("rhythm-sel").addEventListener("change", renderRhythm);
+$("pat-sel").addEventListener("change", e => { S.pat = e.target.value; renderPatterns(); });
 window.addEventListener("scroll", hideTip, { passive: true });
 document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 let rzT = 0, lastW = window.innerWidth;
@@ -956,9 +1078,9 @@ window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(()
 
 async function refreshLive() {
   try {
-    await Promise.all([loadStatus(), loadSpecies(), loadToday()]);
+    await Promise.all([loadStatus(), loadSpecies()]);
+    await loadToday(); await loadFeed();
     renderStatus();
-    S.feedList = await loadLatestAny(); renderFeed(S.feedList);
     if (S.view === "forside" || S.view === "oversigt") renderView();
     $("updated").textContent = `Sidst opdateret ${tFmt.format(new Date())} · opdateres hvert minut`;
   } catch (e) {
@@ -966,14 +1088,12 @@ async function refreshLive() {
     $("updated").replaceChildren(el("span", { class: "err", text: `Kunne ikke hente data (${e.message}). Prøver igen om et minut.` }));
   }
 }
-async function refreshPatterns() {
-  try { await loadPatterns(); S.feedList = await loadLatestAny(); renderFeed(S.feedList); renderView(); } catch (e) { console.warn(e); }
-}
+async function refreshPatterns() { try { await loadPatterns(); renderView(); } catch (e) { console.warn(e); } }
+async function refreshAll() { await refreshLive(); await refreshPatterns(); if ($("dlg").open && S.dlgSci && $("dlg-more").open) renderDlgAdmin(S.dlgSci); }
 (async () => {
   go();
   await refreshLive();
   await refreshPatterns();
-  applyAdmin();
   setInterval(refreshLive, 60000);
   setInterval(refreshPatterns, 30 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshLive(); });
