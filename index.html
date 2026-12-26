@@ -212,6 +212,21 @@ footer details summary { cursor: pointer; }
 .credits { columns: 2 260px; margin-top: 8px; }
 .credits div { break-inside: avoid; margin-bottom: 4px; }
 .err { color: var(--crit); }
+.adm { font: 500 12px var(--font-data); border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); border-radius: 999px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
+.adm:hover { border-color: var(--crit); color: var(--crit); }
+.adm.armed { background: var(--crit); color: #fff; border-color: var(--crit); }
+.adm.restore:hover { border-color: var(--moss); color: var(--moss-deep); }
+.adm:disabled { opacity: .6; cursor: default; }
+.adminbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.login { display: grid; gap: 12px; }
+.login label { display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
+.login input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.btn { font: 500 14px var(--font-body); border: 0; border-radius: 999px; padding: 10px 18px; background: var(--moss); color: var(--paper); cursor: pointer; }
+.btn.ghost { background: var(--moss-soft); color: var(--moss-deep); }
+body.admin .row { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
+.row.is-hidden { opacity: .55; }
+#toast { position: fixed; z-index: 70; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px; font-size: 14px; max-width: calc(100vw - 32px); }
+#dlg-admin { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
 </style>
 </head>
 <body class="idle" data-view="forside">
@@ -320,7 +335,13 @@ footer details summary { cursor: pointer; }
       </div>
     </div>
     <div class="archive" id="archive"><div class="empty">Henter…</div></div>
+    <div id="admin-panel" hidden>
+      <div class="section-head"><div><div class="eyebrow">Oprydning</div><h2>Skjulte fund og arter</h2>
+        <p class="sub">Skjulte fund tælles ikke med nogen steder på siden. Gendan dem her, hvis du har fortrudt.</p></div></div>
+      <div class="card" style="display:grid;gap:14px"><div class="feed" id="hidden-species"></div><div class="feed" id="hidden-list"></div></div>
+    </div>
     <footer>
+      <div class="adminbar"><button class="adm" id="admin-btn" type="button">Ryd op i fund</button><span id="admin-who"></span></div>
       <div id="updated">Opdateres automatisk.</div>
       <details><summary>Billedkreditering</summary><div class="credits" id="credits"></div></details>
       <div>Fugle genkendt med BirdNET (Cornell Lab of Ornithology), flagermus med BatDetect2. Vejr fra yr.no. Fotos fra Wikimedia Commons.</div>
@@ -339,6 +360,7 @@ footer details summary { cursor: pointer; }
     <div id="dlg-clip"></div>
     <div><div class="chart-title"><h3>Døgnrytme, 30 dage</h3></div><svg class="chart" id="dlg-rhythm" viewBox="0 0 520 200" role="img" aria-label="Døgnrytme for arten"></svg></div>
     <div class="credit" id="dlg-credit"></div>
+    <div id="dlg-admin" hidden></div>
   </div>
 </dialog>
 <!-- felthåndbogs-spektrogram: stille = creme papir, kraftig lyd = dyb mos -->
@@ -352,6 +374,16 @@ footer details summary { cursor: pointer; }
     </feComponentTransfer>
   </filter>
 </svg>
+<dialog id="login" aria-labelledby="login-h">
+  <form class="dlg-body login" id="login-form">
+    <h2 id="login-h">Adgangskode</h2>
+    <p class="sub" style="margin:0" id="login-what"></p>
+    <label>Fælles adgangskode<input id="login-pw" type="password" autocomplete="off" required></label>
+    <div class="adminbar"><button class="btn" type="submit" id="login-ok">Skjul</button><button class="btn ghost" type="button" id="login-cancel">Annuller</button></div>
+    <div class="err" id="login-err" role="alert"></div>
+  </form>
+</dialog>
+<div id="toast" hidden role="status"></div>
 <div id="tip" hidden></div>
 <audio id="player" preload="none"></audio>
 
@@ -429,6 +461,7 @@ function el(tag, attrs = {}, ...kids) {
 }
 const SVGNS = "http://www.w3.org/2000/svg";
 function sv(tag, attrs = {}, text) { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; }
+const visibleSp = d => !(S.species.get(d.scientific_name) || {}).hidden;
 const nameOf = sci => (S.species.get(sci) || {}).common_name_da || sci;
 const pct = c => `${Math.round(c * 100)} %`;
 const icon = d => { const s = sv("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }); s.append(sv("path", { d, fill: "currentColor" })); return s; };
@@ -458,12 +491,12 @@ async function loadSpecies() { S.species = new Map((await q("species?select=*"))
 async function loadToday() {
   const day = today(), since = zonedMidnight(day).toISOString();
   const [dets, clips] = await Promise.all([
-    qAll(`detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&detected_at=gte.${encodeURIComponent(since)}&order=detected_at.desc`),
+    qAll(`detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&hidden=eq.false&detected_at=gte.${encodeURIComponent(since)}&order=detected_at.desc`),
     q(`daily_clips?select=*&day=eq.${day}`),
   ]);
-  S.today = dets; S.clipsToday = new Map(clips.map(c => [c.scientific_name, c]));
+  S.today = dets.filter(visibleSp); S.clipsToday = new Map(clips.map(c => [c.scientific_name, c]));
 }
-async function loadLatestAny() { return S.today.length ? S.today : q("detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&order=detected_at.desc&limit=25"); }
+async function loadLatestAny() { return S.today.length ? S.today : (await q("detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&hidden=eq.false&order=detected_at.desc&limit=40")).filter(visibleSp); }
 async function loadPatterns() {
   const t = today(), d365 = addDays(t, -365), since30 = zonedMidnight(addDays(t, -30)).toISOString();
   const [dailyAll, hourly, weather, sun, bats] = await Promise.all([
@@ -471,9 +504,9 @@ async function loadPatterns() {
     qAll(`hourly_species_counts?select=hour,scientific_name,n_detections&hour=gte.${encodeURIComponent(since30)}`),
     qAll(`weather_hourly?select=hour,temperature_c,wind_ms,weather_desc&hour=gte.${encodeURIComponent(zonedMidnight(d365).toISOString())}&order=hour`),
     q(`daily_sun?select=day,sunrise,sunset&day=gte.${d365}&order=day`),
-    q(`detections?select=id,detected_at,scientific_name,common_name_da,confidence,details&source=eq.batdetect2&order=detected_at.desc&limit=20`),
+    q(`detections?select=id,source,detected_at,scientific_name,common_name_da,confidence,details&source=eq.batdetect2&hidden=eq.false&order=detected_at.desc&limit=20`),
   ]);
-  Object.assign(S, { dailyAll, daily: dailyAll.filter(r => r.day >= d365), hourly, weather, sun, bats });
+  Object.assign(S, { dailyAll, daily: dailyAll.filter(r => r.day >= d365), hourly, weather, sun, bats: bats.filter(visibleSp) });
 }
 async function loadStatus() { const [st] = await q("station_status?select=*&limit=1"); S.status = st || null; }
 
@@ -614,7 +647,8 @@ function feedRow(d) {
     sp.image_path ? el("img", { src: media(sp.image_path), alt: "", loading: "lazy" }) : (sp.latest_spectrogram_path ? el("img", { src: media(sp.latest_spectrogram_path), alt: "", loading: "lazy" }) : el("div", { class: "ph" })),
     el("div", { class: "who", onclick: () => openSpecies(d.scientific_name) }, el("b", { text: nameOf(d.scientific_name) }), el("span", { text: `${isToday ? tFmt.format(t) : dtFmt.format(t)}${extra}` })),
     el("span", { class: "conf" + (d.confidence < 0.75 ? " low" : ""), title: "Sikkerhed", text: pct(d.confidence) }),
-    clip ? playBtn(clip, nameOf(d.scientific_name), "play static") : el("span"));
+    clip ? playBtn(clip, nameOf(d.scientific_name), "play static") : el("span"),
+    isAdmin() ? hideBtn("Skjul", () => setDetHidden(d.id, true)) : null);
 }
 function renderFeed(list) {
   $("feed").replaceChildren(...(list.length ? list.slice(0, 25).map(feedRow) : [el("div", { class: "empty", text: "Ingen fund endnu." })]));
@@ -726,11 +760,12 @@ function renderTrends() {
 function renderArchive() {
   const tot = new Map(), days = new Map();
   for (const r of S.dailyAll) { tot.set(r.scientific_name, (tot.get(r.scientific_name) || 0) + r.n_detections); days.set(r.scientific_name, (days.get(r.scientific_name) || 0) + 1); }
-  let list = [...S.species.values()].filter(s => !S.group || s.group_name === S.group);
+  let list = [...S.species.values()].filter(s => !s.hidden && (!S.group || s.group_name === S.group));
   const key = { recent: s => -(Date.parse(s.last_seen) || 0), count: s => -(tot.get(s.scientific_name) || 0), first: s => Date.parse(s.first_seen) || 0, name: null }[S.sort];
   list.sort(key ? (a, b) => key(a) - key(b) : (a, b) => nameOf(a.scientific_name).localeCompare(nameOf(b.scientific_name), "da"));
   const firstEver = [...S.species.values()].map(s => Date.parse(s.first_seen)).filter(Boolean).sort((a, b) => a - b)[0];
-  $("arter-sub").textContent = `${S.species.size} arter${firstEver ? ` siden ${dlFmt.format(new Date(firstEver))}` : ""}, hver med det seneste gemte klip og spektrogram.`;
+  const nVis = [...S.species.values()].filter(s => !s.hidden).length;
+  $("arter-sub").textContent = `${nVis} arter${firstEver ? ` siden ${dlFmt.format(new Date(firstEver))}` : ""}, hver med det seneste gemte klip og spektrogram.`;
   if (!list.length) { $("archive").replaceChildren(el("div", { class: "empty", text: "Ingen arter i denne gruppe endnu." })); return; }
   $("archive").replaceChildren(...list.map(s => {
     const sci = s.scientific_name;
@@ -783,9 +818,96 @@ function openSpecies(sci) {
     if (sp.image_source_url && /^https:\/\//.test(sp.image_source_url)) cr.append(el("a", { href: sp.image_source_url, target: "_blank", rel: "noopener", text: "Wikimedia Commons" })); }
   $("dlg").showModal();
   requestAnimationFrame(() => drawRhythm($("dlg-rhythm"), hourHist(sci), 200));
+  renderDlgAdmin(sci);
 }
 $("dlg-close").addEventListener("click", () => $("dlg").close());
 $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+
+// ======================================================================== oprydning: skjul usandsynlige fund (fælles adgangskode)
+// Adgangskoden tjekkes i databasen og gemmes aldrig i browseren; den skal skrives hver gang.
+S.edit = false;
+const isAdmin = () => S.edit;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 4000); }
+let pwResolve = null;
+function askPw(what, okLabel) {
+  $("login-what").textContent = what; $("login-ok").textContent = okLabel; $("login-err").textContent = ""; $("login-pw").value = "";
+  $("login").showModal(); $("login-pw").focus();
+  return new Promise(res => { pwResolve = res; });
+}
+$("login-cancel").addEventListener("click", () => { $("login").close(); });
+$("login").addEventListener("close", () => { if (pwResolve) { pwResolve(null); pwResolve = null; } });
+$("login-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const pw = $("login-pw").value; $("login-pw").value = "";
+  const r = pwResolve; pwResolve = null; $("login").close(); if (r) r(pw);
+});
+async function rpc(fn, args) {
+  const r = await fetch(`${CFG.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...HDR, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.message || `Kunne ikke gemme (${r.status})`); }
+}
+async function setDetHidden(id, hidden) {
+  const d = S.feedList?.find(x => x.id === id);
+  const pw = await askPw(hidden ? `Skjul fundet${d ? " af " + nameOf(d.scientific_name) + " kl. " + tFmt.format(new Date(d.detected_at)) : ""}? Det tælles så ikke med nogen steder.` : "Gendan fundet?", hidden ? "Skjul" : "Gendan");
+  if (pw == null) return;
+  await rpc("set_detection_hidden", { p_id: id, p_hidden: hidden, p_password: pw });
+  toast(hidden ? "Fundet er skjult" : "Fundet er gendannet");
+  await refreshAll();
+}
+async function setSpeciesHidden(sci, hidden) {
+  const pw = await askPw(hidden ? `Skjul alle fund af ${nameOf(sci)}? Arten forsvinder fra collagen, graferne og arkivet.` : `Vis ${nameOf(sci)} igen?`, hidden ? "Skjul arten" : "Vis igen");
+  if (pw == null) return;
+  await rpc("set_species_hidden", { p_scientific_name: sci, p_hidden: hidden, p_password: pw });
+  toast(hidden ? `${nameOf(sci)} er skjult overalt` : `${nameOf(sci)} vises igen`);
+  await refreshAll();
+}
+function hideBtn(label, action, cls = "adm") {
+  const b = el("button", { class: cls, type: "button", text: label });
+  b.addEventListener("click", async ev => {
+    ev.stopPropagation(); b.disabled = true;
+    try { await action(); } catch (e) { toast(e.message); } finally { b.disabled = false; }
+  });
+  return b;
+}
+async function renderDlgAdmin(sci) {
+  const box = $("dlg-admin");
+  box.hidden = !isAdmin(); box.replaceChildren();
+  if (!isAdmin()) return;
+  const sp = S.species.get(sci) || {};
+  box.append(el("div", { class: "section-head", style: "margin:0" }, el("div", {}, el("div", { class: "eyebrow", text: "Oprydning" }), el("h3", { text: "Fund af arten" })),
+    sp.hidden ? hideBtn("Vis arten igen", () => setSpeciesHidden(sci, false), "adm restore") : hideBtn("Skjul hele arten", () => setSpeciesHidden(sci, true))));
+  const list = el("div", { class: "feed", text: "Henter…" }); box.append(list);
+  try {
+    const rows = await q(`detections?select=id,detected_at,confidence,hidden&scientific_name=eq.${encodeURIComponent(sci)}&order=detected_at.desc&limit=40`);
+    list.replaceChildren(...rows.map(r => el("div", { class: "row" + (r.hidden ? " is-hidden" : ""), style: "grid-template-columns:minmax(0,1fr) auto auto" },
+      el("div", { class: "who" }, el("b", { text: dtFmt.format(new Date(r.detected_at)) }), el("span", { text: r.hidden ? "skjult" : "vises" })),
+      el("span", { class: "conf" + (r.confidence < 0.75 ? " low" : ""), text: pct(r.confidence) }),
+      r.hidden ? hideBtn("Gendan", () => setDetHidden(r.id, false), "adm restore") : hideBtn("Skjul", () => setDetHidden(r.id, true)))));
+  } catch (e) { list.textContent = "Kunne ikke hente fundene."; }
+}
+async function renderAdminPanel() {
+  $("admin-panel").hidden = !isAdmin();
+  if (!isAdmin()) return;
+  const hs = [...S.species.values()].filter(s => s.hidden);
+  $("hidden-species").replaceChildren(...(hs.length ? hs.map(s => el("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) auto" },
+    el("div", { class: "who" }, el("b", { text: `${nameOf(s.scientific_name)} · hele arten` }), el("span", { text: s.scientific_name })),
+    hideBtn("Vis igen", () => setSpeciesHidden(s.scientific_name, false), "adm restore"))) : [el("div", { class: "credit", text: "Ingen skjulte arter." })]));
+  try {
+    const rows = await q("detections?select=id,detected_at,scientific_name,confidence,hidden_at&hidden=eq.true&order=hidden_at.desc&limit=100");
+    $("hidden-list").replaceChildren(...(rows.length ? rows.map(r => el("div", { class: "row is-hidden", style: "grid-template-columns:minmax(0,1fr) auto auto" },
+      el("div", { class: "who" }, el("b", { text: nameOf(r.scientific_name) }), el("span", { text: `${dtFmt.format(new Date(r.detected_at))} · skjult ${r.hidden_at ? dtFmt.format(new Date(r.hidden_at)) : ""}` })),
+      el("span", { class: "conf", text: pct(r.confidence) }), hideBtn("Gendan", () => setDetHidden(r.id, false), "adm restore"))) : [el("div", { class: "credit", text: "Ingen skjulte fund." })]));
+  } catch (e) { $("hidden-list").textContent = "Kunne ikke hente skjulte fund."; }
+}
+function applyAdmin() {
+  document.body.classList.toggle("admin", isAdmin());
+  $("admin-btn").textContent = isAdmin() ? "Afslut oprydning" : "Ryd op i fund";
+  $("admin-who").textContent = isAdmin() ? "Oprydning er slået til. Hvert fund har nu en Skjul-knap, og du skal skrive adgangskoden for hver ændring." : "";
+  $("admin-who").className = "credit";
+  renderFeed(S.feedList || []);
+  renderAdminPanel();
+}
+$("admin-btn").addEventListener("click", () => { S.edit = !S.edit; applyAdmin(); if (S.edit) toast("Oprydning slået til"); });
+async function refreshAll() { await refreshLive(); await refreshPatterns(); if (isAdmin()) renderAdminPanel(); }
 
 // ======================================================================== visninger og topbjælke
 const VIEWS = ["forside", "oversigt", "moenstre", "arter"];
@@ -836,7 +958,7 @@ async function refreshLive() {
   try {
     await Promise.all([loadStatus(), loadSpecies(), loadToday()]);
     renderStatus();
-    renderFeed(await loadLatestAny());
+    S.feedList = await loadLatestAny(); renderFeed(S.feedList);
     if (S.view === "forside" || S.view === "oversigt") renderView();
     $("updated").textContent = `Sidst opdateret ${tFmt.format(new Date())} · opdateres hvert minut`;
   } catch (e) {
@@ -845,12 +967,13 @@ async function refreshLive() {
   }
 }
 async function refreshPatterns() {
-  try { await loadPatterns(); renderFeed(await loadLatestAny()); renderView(); } catch (e) { console.warn(e); }
+  try { await loadPatterns(); S.feedList = await loadLatestAny(); renderFeed(S.feedList); renderView(); } catch (e) { console.warn(e); }
 }
 (async () => {
   go();
   await refreshLive();
   await refreshPatterns();
+  applyAdmin();
   setInterval(refreshLive, 60000);
   setInterval(refreshPatterns, 30 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshLive(); });
