@@ -126,6 +126,37 @@ select { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
 .play.static { position: static; background: var(--moss-soft); color: var(--moss-deep); flex: none; backdrop-filter: none; }
 .play.static.on { background: var(--moss); color: var(--paper); }
 
+/* ---------------------------------------------------------- live-bar (forsiden) */
+#v-forside .collage { padding-bottom: 92px; }
+.livebar { position: fixed; z-index: 18; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; gap: 14px; align-items: center; padding: 8px 8px 8px 18px; border-radius: 999px;
+  background: color-mix(in oklab, var(--paper) 90%, transparent); backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); box-shadow: 0 10px 34px -14px rgba(43,51,38,.35); min-height: 56px; }
+.lb-status { display: flex; gap: 10px; align-items: center; white-space: nowrap; flex: none; }
+.lb-status b { font: 560 15px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; display: block; }
+.lb-status small { font: 400 11.5px var(--font-data); color: var(--muted); }
+.eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 16px; }
+.eq i { width: 3px; border-radius: 2px; background: var(--moss); height: 30%; }
+@media (prefers-reduced-motion: no-preference) {
+  .eq i { animation: eq 1.1s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -.35s; } .eq i:nth-child(3) { animation-delay: -.7s; } .eq i:nth-child(4) { animation-delay: -.2s; }
+  @keyframes eq { 0%, 100% { height: 25%; } 50% { height: 100%; } }
+  .lchip.fresh { animation: pop .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pop { from { transform: translateY(10px) scale(.96); opacity: 0; } }
+}
+.lb-sep { width: 1px; align-self: stretch; background: var(--line); flex: none; }
+.lb-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; align-items: center; }
+.lb-chips::-webkit-scrollbar { display: none; }
+.lchip { display: flex; gap: 9px; align-items: center; padding: 4px 14px 4px 4px; border-radius: 999px; background: var(--moss-soft); white-space: nowrap; border: 0; cursor: pointer; flex: none; text-align: left; }
+.lchip:hover { background: color-mix(in oklab, var(--moss) 28%, var(--paper)); }
+.lchip img, .lchip > i { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: block; background: var(--paper); }
+.lchip b { display: block; font-weight: 600; font-size: 14px; line-height: 1.15; }
+.lchip span span { font: 400 11.5px var(--font-data); color: var(--ink-2); }
+.lchip.now { background: var(--moss); color: var(--paper); }
+.lchip.now span span { color: color-mix(in oklab, var(--paper) 80%, transparent); }
+.lb-quiet { font-size: 13.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 600px) { .lb-status small, .lb-sep { display: none; } .livebar { padding-left: 14px; gap: 10px; } }
+
 /* ---------------------------------------------------------- nøgletal */
 .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .stat { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
@@ -277,6 +308,12 @@ footer details summary { cursor: pointer; }
 <main>
   <section class="view" id="v-forside" aria-label="Collage af arter">
     <div class="collage" id="collage"><div class="empty" style="grid-column:1/-1">Henter arter…</div></div>
+    <div class="livebar" id="livebar" aria-live="polite" aria-label="Lige nu">
+      <div class="lb-status"><span class="dot" id="lb-dot"></span><span class="eq" id="lb-eq" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span><b id="lb-txt">Henter…</b><small id="lb-sub">Kallekullen</small></span></div>
+      <span class="lb-sep"></span>
+      <div class="lb-chips" id="lb-chips"></div>
+    </div>
   </section>
 
   <section class="view" id="v-oversigt" hidden aria-labelledby="h-over">
@@ -645,6 +682,54 @@ function renderCollage() {
     return t;
   }));
 }
+
+// ======================================================================== live-bar
+const LIVE_WINDOW = 15 * 60000;
+const seenLive = new Set();
+const agoShort = ms => ms < 60000 ? "lige nu" : ms < 3600000 ? `for ${Math.round(ms / 60000)} min siden` : `kl. ${tFmt.format(new Date(Date.now() - ms))}`;
+function renderLive() {
+  const st = statusInfo(), good = st.cls === "good";
+  $("lb-dot").className = "dot " + st.cls; $("lb-dot").hidden = good;
+  $("lb-eq").hidden = !good;
+  $("lb-txt").textContent = good ? "Lytter nu" : st.txt;
+  const w = S.weather[S.weather.length - 1];
+  $("lb-sub").textContent = `Kallekullen${w ? ` · ${dec(w.temperature_c)} °C · ${wxText(w.weather_desc).toLowerCase()}` : ""}`;
+  const now = Date.now(), by = new Map();
+  for (const d of S.today) if (now - Date.parse(d.detected_at) < LIVE_WINDOW && !by.has(d.scientific_name)) by.set(d.scientific_name, d);
+  const list = [...by.values()].slice(0, 6), box = $("lb-chips");
+  if (!list.length) {
+    const last = S.today[0] || S.feedList[0];
+    box.replaceChildren(el("span", { class: "lb-quiet", text: last ? `Stille lige nu · senest hørt: ${last.common_name_da || nameOf(last.scientific_name)}, ${localDay(new Date(last.detected_at)) === today() ? "kl. " + tFmt.format(new Date(last.detected_at)) : dtFmt.format(new Date(last.detected_at))}` : "Stille lige nu" }));
+    S.liveReady = true; return;
+  }
+  box.replaceChildren(...list.map((d, i) => {
+    const age = now - Date.parse(d.detected_at), fresh = S.liveReady && !seenLive.has(d.id);
+    seenLive.add(d.id);
+    const c = el("button", { class: "lchip" + (age < 3 * 60000 && i === 0 ? " now" : "") + (fresh ? " fresh" : ""), type: "button", "aria-label": `${d.common_name_da || nameOf(d.scientific_name)}, ${agoShort(age)}` },
+      thumb(d.scientific_name), el("span", {}, el("b", { text: d.common_name_da || nameOf(d.scientific_name) }), el("span", { text: `${agoShort(age)} · ${pct(d.confidence)}` })));
+    c.addEventListener("click", () => openSpecies(d.scientific_name));
+    return c;
+  }));
+  S.liveReady = true;
+}
+// hent kun nye fund hvert 15. sekund, mens forsiden er åben
+async function liveTick() {
+  if (S.view !== "forside" || document.hidden) return;
+  try {
+    const maxId = S.today.reduce((a, d) => Math.max(a, d.id), 0);
+    const rows = await q(`detections?select=${DET}&hidden=eq.false&id=gt.${maxId}&order=detected_at.desc&limit=50`);
+    const day = today(), fresh = rows.filter(d => localDay(new Date(d.detected_at)) === day);
+    if (fresh.some(d => !S.species.has(d.scientific_name))) await loadSpecies();
+    const vis = fresh.filter(visibleSp);
+    if (vis.length) {
+      const newSp = vis.some(d => !S.today.some(x => x.scientific_name === d.scientific_name));
+      S.today = vis.concat(S.today).sort((a, b) => Date.parse(b.detected_at) - Date.parse(a.detected_at));
+      if (newSp) renderCollage();
+    }
+    renderLive();
+  } catch (e) { /* prøver igen om 15 s */ }
+}
+setInterval(liveTick, 15000);
 
 // ======================================================================== oversigt
 function renderStats() {
@@ -1060,7 +1145,7 @@ $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").cl
 const VIEWS = ["forside", "oversigt", "moenstre", "arter"];
 function renderView() {
   const v = S.view;
-  if (v === "forside") renderCollage();
+  if (v === "forside") { renderCollage(); renderLive(); }
   if (v === "oversigt") { renderStats(); renderDaily(); renderFeed(); }
   if (v === "moenstre") renderPatterns();
   if (v === "arter") { renderArchive(); renderCredits(); if ($("hidden-details").open) renderHiddenLists(); }
@@ -1087,7 +1172,14 @@ let idleT = 0;
 function wake() {
   document.body.classList.remove("idle");
   clearTimeout(idleT);
-  if (S.view === "forside") idleT = setTimeout(() => { if (S.view === "forside" && !document.querySelector(".nav:hover, .nav :focus")) document.body.classList.add("idle"); }, 3000);
+  if (S.view === "forside") idleT = setTimeout(hideNavIfIdle, 3000);
+}
+function hideNavIfIdle() {
+  if (S.view !== "forside") return;
+  // bliv fremme, mens musen er over bjælken, eller hvis man navigerer med tastaturet i den
+  if (navEl.matches(":hover") || navEl.querySelector(":focus-visible")) { idleT = setTimeout(hideNavIfIdle, 1500); return; }
+  if (navEl.contains(document.activeElement)) document.activeElement.blur();
+  document.body.classList.add("idle");
 }
 for (const ev of ["pointermove", "pointerdown", "keydown", "focusin", "touchstart"]) window.addEventListener(ev, wake, { passive: true });
 
