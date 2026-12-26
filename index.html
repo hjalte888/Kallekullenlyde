@@ -169,7 +169,7 @@ select { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
 
 /* ---------------------------------------------------------- dagens arter time for time */
 .scrollx { overflow-x: auto; }
-.daytbl { display: grid; grid-template-columns: minmax(150px, 220px) repeat(24, minmax(26px, 1fr)) 54px; gap: 3px; min-width: 860px; position: relative; align-items: center; padding-top: 24px; }
+.daytbl { display: grid; grid-template-columns: minmax(150px, 220px) repeat(24, minmax(26px, 1fr)) 54px 78px; gap: 3px; min-width: 860px; position: relative; align-items: center; padding-top: 24px; }
 .daytbl .hd { font: 400 11px var(--font-data); color: var(--muted); text-align: center; }
 .daytbl .hd.tot { text-align: right; }
 .daytbl .spc { display: flex; gap: 10px; align-items: center; min-width: 0; cursor: pointer; padding: 0 8px 0 0; border: 0; background: none; text-align: left; }
@@ -179,6 +179,23 @@ select { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
 .daytbl .c { height: 32px; border-radius: 7px; display: grid; place-items: center; font: 500 11.5px var(--font-data); color: var(--ink); font-variant-numeric: tabular-nums; }
 .daytbl .c.dark { color: var(--paper); }
 .daytbl .tot { font: 500 14px var(--font-data); text-align: right; }
+.daytbl .c.has { cursor: pointer; }
+.daytbl .c.has:hover, .daytbl .c.has:focus-visible { outline: 2px solid var(--ochre); outline-offset: 1px; }
+.daytbl .best { display: grid; gap: 3px; justify-items: end; font: 500 12px var(--font-data); }
+.daytbl .best .tr { width: 56px; height: 5px; border-radius: 3px; background: var(--moss-soft); overflow: hidden; }
+.daytbl .best .tr i { display: block; height: 100%; background: var(--moss); }
+.daytbl .best.low .tr i { background: var(--warn); }
+.conf-note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+#hourdlg { width: min(560px, calc(100vw - 32px)); }
+.hd-head { display: flex; gap: 12px; align-items: center; }
+.hd-head img, .hd-head i { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--moss-soft); flex: none; display: block; }
+.detrow { display: grid; grid-template-columns: 70px minmax(0, 1fr) 52px auto; gap: 12px; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.detrow .tm { font: 500 13px var(--font-data); }
+.detrow .tr { height: 7px; border-radius: 4px; background: var(--moss-soft); overflow: hidden; }
+.detrow .tr i { display: block; height: 100%; background: var(--moss); }
+.detrow.low .tr i { background: var(--warn); }
+.detrow b { font: 500 13px var(--font-data); text-align: right; }
+.clipbox { display: grid; gap: 8px; }
 .legend { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
 .legend .ramp { width: 120px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, color-mix(in oklab, var(--moss-deep) 16%, var(--paper)), var(--moss-deep)); }
 .legend .sunkey { display: inline-block; width: 16px; border-top: 2px dashed var(--ochre); vertical-align: middle; }
@@ -339,6 +356,7 @@ footer details summary { cursor: pointer; }
       <div class="card">
         <div class="scrollx"><div class="daytbl" id="daytbl" role="table" aria-label="Fund pr. art pr. time i dag"></div></div>
         <div class="legend"><span>Få fund</span><span class="ramp"></span><span>Mange fund</span><span>·</span><span><span class="sunkey"></span> sol op og sol ned</span></div>
+        <p class="conf-note">Sikkerhed er BirdNETs bud på, hvor sikker den er på arten, fra 0 til 100 %. Over 85 % er den som regel rigtig. Under 70 % bør man lytte efter selv. Tryk på en celle for at se fundene i den time.</p>
         <details class="tbl"><summary>Vis som tabel</summary><div class="tblwrap" id="day-tbl"></div></details>
       </div>
     </div>
@@ -438,9 +456,20 @@ footer details summary { cursor: pointer; }
     <div><div class="eyebrow" id="dlg-group"></div><h2 id="dlg-name"></h2><div class="sci" id="dlg-sci"></div></div>
     <div class="dfacts" id="dlg-facts"></div>
     <div id="dlg-clip"></div>
+    <div id="dlg-today-wrap"><div class="eyebrow" style="margin-bottom:4px">Dagens fund, med sikkerhed</div><div id="dlg-today"></div></div>
     <div><div class="chart-title"><h3>Døgnrytme, 30 dage</h3></div><svg class="chart" id="dlg-rhythm" viewBox="0 0 520 200" role="img" aria-label="Døgnrytme for arten"></svg></div>
     <div class="credit" id="dlg-credit"></div>
     <details class="more" id="dlg-more"><summary>Ryd op i fund af arten</summary><div id="dlg-admin" style="display:grid;gap:8px;margin-top:10px"></div></details>
+  </div>
+</dialog>
+
+<dialog id="hourdlg" aria-labelledby="hour-h">
+  <div class="dlg-body">
+    <div class="hd-head"><span id="hour-thumb"></span><div style="flex:1;min-width:0"><div class="eyebrow" id="hour-eyebrow"></div><h2 id="hour-h"></h2></div>
+      <button class="btn ghost" type="button" id="hour-close" aria-label="Luk">Luk</button></div>
+    <div class="clipbox" id="hour-clip"></div>
+    <div><div class="eyebrow" style="margin-bottom:4px">Fund i timen, med sikkerhed</div><div id="hour-list"></div></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="hour-species">Åbn arten</button></div>
   </div>
 </dialog>
 
@@ -647,7 +676,7 @@ function renderStatus() { const s = statusInfo(); $("st-dot").className = "dot "
 function speciesCounts(period) {
   const m = new Map();
   if (period === 1) {
-    for (const d of S.today) { const o = m.get(d.scientific_name) || { n: 0, last: 0 }; o.n++; o.last = Math.max(o.last, Date.parse(d.detected_at)); m.set(d.scientific_name, o); }
+    for (const d of S.today) { const o = m.get(d.scientific_name) || { n: 0, last: 0, best: 0 }; o.n++; o.last = Math.max(o.last, Date.parse(d.detected_at)); o.best = Math.max(o.best, d.confidence); m.set(d.scientific_name, o); }
   } else {
     const from = addDays(today(), -(period - 1));
     for (const r of S.daily) if (r.day >= from && !spOf(r.scientific_name).hidden) { const o = m.get(r.scientific_name) || { n: 0, days: 0 }; o.n += r.n_detections; o.days++; m.set(r.scientific_name, o); }
@@ -700,7 +729,7 @@ function renderCollage() {
     box.replaceChildren(...list.map(({ sci, o, past }, i) => {
       const sp = spOf(sci), url = imgOf(sci);
       const meta = past ? (sp.last_seen ? `senest ${dtFmt.format(new Date(sp.last_seen))}` : "")
-                 : period === 1 ? `${o.n} fund · senest ${tFmt.format(new Date(o.last))}` : `${o.n} fund · ${o.days} dag${o.days === 1 ? "" : "e"}`;
+                 : period === 1 ? `${o.n} fund · ${pct(o.best)} · ${tFmt.format(new Date(o.last))}` : `${o.n} fund · ${o.days} dag${o.days === 1 ? "" : "e"}`;
       const size = past ? "" : tileSize(i, Math.max(nNow, period === 1 ? 3 : nNow), S.dims.get(url));
       const t = el("button", { class: "tile" + size + (past ? " past" : ""), type: "button", "data-img": url || "", "aria-label": `${nameOf(sci)}, ${meta}` },
         url ? el("img", { class: "bg", src: url, alt: "", "aria-hidden": "true" }) : null,
@@ -782,14 +811,17 @@ function renderStats() {
 function renderDaily() {
   const box = $("daytbl"), rows = new Map();
   for (const d of S.today) {
-    const t = new Date(d.detected_at), r = rows.get(d.scientific_name) || { first: Infinity, n: 0, h: new Array(24).fill(0) };
-    r.h[localHour(t)]++; r.n++; r.first = Math.min(r.first, t.getTime()); rows.set(d.scientific_name, r);
+    const t = new Date(d.detected_at), r = rows.get(d.scientific_name) || { first: Infinity, n: 0, best: 0, h: new Array(24).fill(0), hb: new Array(24).fill(0), dets: Array.from({ length: 24 }, () => []) };
+    const hr = localHour(t);
+    r.h[hr]++; r.n++; r.first = Math.min(r.first, t.getTime()); r.best = Math.max(r.best, d.confidence); r.hb[hr] = Math.max(r.hb[hr], d.confidence); r.dets[hr].push(d);
+    rows.set(d.scientific_name, r);
   }
   const ordered = [...rows.entries()].sort(S.dsort === "count" ? (a, b) => b[1].n - a[1].n : (a, b) => a[1].first - b[1].first);
   const max = Math.max(1, ...ordered.flatMap(([, r]) => r.h));
   const kids = [el("div", { class: "hd", style: "text-align:left", text: "Art" })];
   for (let h = 0; h < 24; h++) kids.push(el("div", { class: "hd", text: hh(h) }));
   kids.push(el("div", { class: "hd tot", text: "I alt" }));
+  kids.push(el("div", { class: "hd tot", text: "Bedst" }));
   if (!ordered.length) {
     box.replaceChildren(...kids, el("div", { class: "empty", style: "grid-column:1/-1;margin-top:8px", text: "Tabellen fyldes ud, efterhånden som dagens fund kommer ind." }));
     $("day-tbl").replaceChildren(); return;
@@ -797,13 +829,21 @@ function renderDaily() {
   for (const [sci, r] of ordered) {
     kids.push(el("button", { class: "spc", type: "button", onclick: () => openSpecies(sci) }, thumb(sci), el("span", { text: nameOf(sci) })));
     r.h.forEach((n, h) => {
-      const c = el("div", { class: "cell c" + (heatPct(n, max) > 56 ? " dark" : ""), text: n || "" });
+      const c = el("div", { class: "cell c" + (heatPct(n, max) > 56 ? " dark" : "") + (n ? " has" : ""), text: n || "" });
       c.style.background = heat(n, max);
-      c.addEventListener("pointerenter", () => { const b = c.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top, [nameOf(sci), `kl. ${hh(h)}–${hh(h + 1)}`, `${n} fund`]); });
+      if (n) {
+        c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", `${nameOf(sci)} kl. ${hh(h)}: ${n} fund, bedste sikkerhed ${pct(r.hb[h])}`);
+        const open = () => { hideTip(); openHour(sci, h, r.dets[h]); };
+        c.addEventListener("click", open);
+        c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      }
+      c.addEventListener("pointerenter", () => { const b = c.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top, [nameOf(sci), `kl. ${hh(h)}–${hh(h + 1)}`, n ? `${n} fund · bedste sikkerhed ${pct(r.hb[h])}` : "ingen fund"].concat(n ? ["Tryk for at se fundene"] : [])); });
       c.addEventListener("pointerleave", hideTip);
       kids.push(c);
     });
     kids.push(el("div", { class: "tot", text: r.n }));
+    const tr = el("span", { class: "tr" }), bar = el("i"); bar.style.width = Math.round(r.best * 100) + "%"; tr.append(bar);
+    kids.push(el("div", { class: "best" + (r.best < 0.7 ? " low" : ""), title: "Dagens bedste sikkerhed" }, el("span", { text: pct(r.best) }), tr));
   }
   box.replaceChildren(...kids);
   const s = S.sun.find(x => x.day === today());
@@ -816,8 +856,8 @@ function renderDaily() {
       line.append(el("span", { class: "sunlab", text: `${txt} ${tFmt.format(new Date(iso))}` })); box.append(line);
     }
   });
-  const tbl = el("table", {}, el("tr", {}, el("th", { text: "Art" }), ...Array.from({ length: 24 }, (_, h) => el("th", { text: hh(h) })), el("th", { text: "I alt" })));
-  for (const [sci, r] of ordered) tbl.append(el("tr", {}, el("td", { text: nameOf(sci) }), ...r.h.map(n => el("td", { class: "n", text: n || "" })), el("td", { class: "n", text: r.n })));
+  const tbl = el("table", {}, el("tr", {}, el("th", { text: "Art" }), ...Array.from({ length: 24 }, (_, h) => el("th", { text: hh(h) })), el("th", { text: "I alt" }), el("th", { text: "Bedst" })));
+  for (const [sci, r] of ordered) tbl.append(el("tr", {}, el("td", { text: nameOf(sci) }), ...r.h.map(n => el("td", { class: "n", text: n || "" })), el("td", { class: "n", text: r.n }), el("td", { class: "n", text: pct(r.best) })));
   $("day-tbl").replaceChildren(tbl);
 }
 function detCard(d) {
@@ -842,6 +882,43 @@ function renderFeed() {
   $("bats").replaceChildren(...(S.bats.length ? S.bats.slice(0, 6).map(detCard)
     : [el("div", { class: "empty", style: "grid-column:1/-1", text: "Ingen flagermus endnu. De går i dvale fra omkring november til marts, så de første kald kommer typisk i april." })]));
 }
+
+// ======================================================================== en arts fund i én time
+function confRow(d, withHide) {
+  const t = new Date(d.detected_at);
+  const tr = el("span", { class: "tr" }), bar = el("i"); bar.style.width = Math.round(d.confidence * 100) + "%"; tr.append(bar);
+  return el("div", { class: "detrow" + (d.confidence < 0.7 ? " low" : "") },
+    el("span", { class: "tm", text: new Intl.DateTimeFormat("da-DK", { timeZone: CFG.tz, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(t) }),
+    tr, el("b", { text: pct(d.confidence) }),
+    withHide ? hideBtn("Skjul", () => setDetHidden(d.id, true, `${nameOf(d.scientific_name)} kl. ${tFmt.format(t)}`)) : el("span"));
+}
+function openHour(sci, h, dets) {
+  S.hourSci = sci;
+  const sp = spOf(sci);
+  $("hour-thumb").replaceChildren(thumb(sci));
+  $("hour-eyebrow").textContent = `I dag kl. ${hh(h)}–${hh(h + 1)} · ${dets.length} fund`;
+  $("hour-h").textContent = nameOf(sci);
+  const clip = S.clipsToday.get(sci), box = $("hour-clip"); box.replaceChildren();
+  if (clip?.clip_path) {
+    const ct = new Date(clip.detected_at), inHour = localHour(ct) === h;
+    const specEl = clip.spectrogram_path ? specBox(clip.spectrogram_path) : null; if (specEl) specEl.classList.add("dlg-spec");
+    box.append(el("div", { style: "display:flex;gap:12px;align-items:center" }, playBtn(clip.clip_path, nameOf(sci), "play static", specEl),
+      el("span", { class: "credit", text: `${inHour ? "Dagens bedste klip, fra denne time" : "Dagens bedste klip"}: kl. ${tFmt.format(ct)} · ${pct(clip.confidence)} sikkerhed. Der gemmes ét klip pr. art pr. dag.` })));
+    if (specEl) box.append(specEl);
+  } else if (sp.latest_clip_path) {
+    const specEl = sp.latest_spectrogram_path ? specBox(sp.latest_spectrogram_path) : null; if (specEl) specEl.classList.add("dlg-spec");
+    box.append(el("div", { style: "display:flex;gap:12px;align-items:center" }, playBtn(sp.latest_clip_path, nameOf(sci), "play static", specEl),
+      el("span", { class: "credit", text: `Artens seneste klip${sp.latest_clip_detected_at ? ", " + dtFmt.format(new Date(sp.latest_clip_detected_at)) : ""}${sp.latest_clip_confidence != null ? " · " + pct(sp.latest_clip_confidence) + " sikkerhed" : ""}.` })));
+    if (specEl) box.append(specEl);
+  } else box.append(el("div", { class: "credit", text: "Der er intet lydklip gemt for arten endnu." }));
+  const sorted = dets.slice().sort((a, b) => Date.parse(a.detected_at) - Date.parse(b.detected_at));
+  $("hour-list").replaceChildren(...sorted.map(d => confRow(d, true)));
+  $("hourdlg").showModal();
+}
+$("hour-close").addEventListener("click", () => $("hourdlg").close());
+$("hourdlg").addEventListener("click", e => { if (e.target === $("hourdlg")) $("hourdlg").close(); });
+$("hourdlg").addEventListener("close", () => { if (S.playSpec && $("hourdlg").contains(S.playSpec)) { player.pause(); clearHeads(); S.playSpec = null; } });
+$("hour-species").addEventListener("click", () => { const sci = S.hourSci; $("hourdlg").close(); if (sci) openSpecies(sci); });
 
 // ======================================================================== diagrammer: fælles
 function niceStep(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= v) return k * p; return 10 * p; }
@@ -1166,6 +1243,9 @@ function openSpecies(sci) {
   const cr = $("dlg-credit"); cr.replaceChildren();
   if (sp.image_credit) { cr.append(`Foto: ${sp.image_credit} · ${sp.image_license || ""} · `);
     if (sp.image_source_url && /^https:\/\//.test(sp.image_source_url)) cr.append(el("a", { href: sp.image_source_url, target: "_blank", rel: "noopener", text: "Wikimedia Commons" })); }
+  const todays = S.today.filter(d => d.scientific_name === sci).sort((a, b) => Date.parse(b.detected_at) - Date.parse(a.detected_at));
+  $("dlg-today-wrap").hidden = !todays.length;
+  $("dlg-today").replaceChildren(...todays.slice(0, 30).map(d => confRow(d, false)));
   $("dlg-more").open = false; $("dlg-admin").replaceChildren();
   $("dlg").showModal();
   requestAnimationFrame(() => drawRhythm($("dlg-rhythm"), hourHist(sci), 200));
